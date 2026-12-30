@@ -1,4 +1,4 @@
-import { game, keys } from '../state.js';
+import { game, clearInput, touch } from '../state.js';
 import { $, formatTime } from './dom.js';
 import { wallet, save } from '../storage.js';
 import { audioUpdate } from '../audio.js';
@@ -34,6 +34,15 @@ const controls = [
     'ArrowUp/ArrowDown to select, Enter to confirm, Escape to go back',
     'W/S to select, Enter to confirm, Escape to go back'
   ]
+];
+const touchControls = [
+  ['Steer', 'Hold an arrow. Slide up to lean harder or across to change direction.'],
+  ['Accelerate', 'Hold Gas, or tap Auto gas to keep accelerating. Tap again to coast.'],
+  ['Brake / Nitro', 'Hold Brake to slow down, or hold Nitro to boost on asphalt.'],
+  ['Punch', 'Tap to hit a nearby rider, steal a weapon, or swing it.'],
+  ['Backhand / Kick', 'Backhand is quick and close. Kick pushes a rival sideways.'],
+  ['Camera', 'Tap the camera to switch between chase and helmet views.'],
+  ['Pause', 'Pause to resume or quit. Online, the race continues while you coast.']
 ];
 const icons = {
   riders:
@@ -158,16 +167,18 @@ function screen(next, index = 0) {
   if (next === 'garage' && game.state !== 'garage') game.origin = game.state;
   if (next === 'menu') game.endless = false;
   game.state = next;
-  keys.clear();
+  clearInput();
   game.paused = false;
   audioUpdate();
   $('pause').hidden = $('hud').hidden = true;
   $('front').hidden = $('poster').hidden = false;
+  $('front').scrollTop = 0;
   $('front').className = 'layer ' + (next === 'menu' ? '' : 'sub ') + next;
   $('panel').hidden = $('money').hidden = next === 'multiplayer';
   $('multiplayer').hidden = next !== 'multiplayer';
   $('logo').hidden = next !== 'menu';
   $('back').hidden = next === 'menu';
+  $('touchBack').hidden = !['tracks', 'garage', 'help'].includes(next);
   $('money').textContent = '$' + wallet.money.toLocaleString('en-US');
   $('courseName').textContent = route.name;
   $('raceLength').textContent = game.endless ? 'Endless' : '5.0 km';
@@ -215,11 +226,13 @@ function screen(next, index = 0) {
     ]);
   } else if (next === 'help') {
     heading.textContent = 'How to Play';
-    details = `<table><thead><tr><th>Action</th><th>Original</th><th>Modern</th></tr></thead><tbody>${controls.map((row) => '<tr>' + row.map((cell) => `<td>${cell}</td>`).join('') + '</tr>').join('')}</tbody></table>`;
+    const headers = touch ? ['Action', 'Touch controls'] : ['Action', 'Original', 'Modern'];
+    const rows = touch ? touchControls : controls;
+    details = `<table><thead><tr>${headers.map((label) => `<th>${label}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => '<tr>' + row.map((cell) => `<td>${cell}</td>`).join('') + '</tr>').join('')}</tbody></table>`;
     game.actions = [['Back', 'back', () => screen('menu', 1)]];
   } else if (next === 'garage') {
     heading.textContent = 'Bike Garage';
-    $('report').textContent = 'Hold A / D to rotate the bike';
+    $('report').textContent = touch ? 'Tap an upgrade to buy it' : 'Hold A / D to rotate the bike';
     previewGarage();
     details = `<b>${190 + 15 * wallet.Engine} km/h</b> top speed &nbsp; / &nbsp; <b>${2 + 0.5 * wallet.Armor}s</b> remount shield &nbsp; / &nbsp; <b>${4 + wallet.Nitro}s</b> nitro`;
     game.actions = upgrades.map((k) => [

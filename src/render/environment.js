@@ -1,9 +1,9 @@
-import { T, scene, V, renderer, mat, geo, camera } from './device.js';
+import { T, scene, V, renderer, mat, geo, camera, hdr } from './device.js';
 import { PI, ROAD, randomSource } from '../config.js';
 import { group, mesh, roadPoint, roadRotation } from './geometry.js';
 import { fractal, pixels, canvasMap } from './textures.js';
 import { route } from '../tracks.js';
-import { game } from '../state.js';
+import { game, touch } from '../state.js';
 import { reflectionStudio } from './finishes.js';
 import { createHorizon } from './horizon.js';
 import { SCENERY_LAYER } from './reflections.js';
@@ -29,6 +29,7 @@ export function setAtmosphere() {
   mat.asphalt.color.setHex(night ? 0xadb5cf : 0xffffff);
   roadDampness.value = route.dampness;
   for (const mist of valleys) mist.material.color.setHex(route.fog);
+  if (!hdr) return;
   const studio = new T.Scene();
   studio.add(dome.clone(), range.clone());
   const disposeLights = reflectionStudio(studio, night);
@@ -51,7 +52,7 @@ function environment() {
   sunlight.castShadow = true;
   Object.assign(sunlight.shadow.camera, { left: -24, right: 24, bottom: -23, top: 23, near: 1, far: 115 });
   sunlight.shadow.camera.updateProjectionMatrix();
-  sunlight.shadow.mapSize.set(2048, 2048);
+  sunlight.shadow.mapSize.setScalar(touch ? 1024 : 2048);
   sunlight.shadow.bias = -0.00013;
   sunlight.shadow.normalBias = 0.014;
   scene.add(sunlight, sunlight.target);
@@ -99,26 +100,35 @@ function environment() {
   }
 }
 export function resizeReflection(detail) {
-  reflection.setSize(Math.round(640 * detail), Math.round(360 * detail));
+  reflection?.setSize(Math.round(640 * detail), Math.round(360 * detail));
 }
 
 // A second camera mirrors the chase camera across the local road tangent.
 // Only scenery and vehicles use layer 1, avoiding feedback from the asphalt.
 function wetRoad() {
-  reflection = new T.WebGLRenderTarget(640, 360, { type: T.HalfFloatType });
-  projection = new T.Matrix4();
-  mirror = new T.PerspectiveCamera();
-  mirror.layers.set(1);
+  if (!touch && hdr) {
+    reflection = new T.WebGLRenderTarget(640, 360, { type: T.HalfFloatType });
+    projection = new T.Matrix4();
+    mirror = new T.PerspectiveCamera();
+    mirror.layers.set(1);
+  }
   mat.asphalt.onBeforeCompile = (shader) => {
-    shader.uniforms.reflected = { value: reflection.texture };
-    shader.uniforms.reflectedVP = { value: projection };
+    if (reflection) {
+      shader.defines.PLANAR_REFLECTION = 1;
+      shader.uniforms.reflected = { value: reflection.texture };
+      shader.uniforms.reflectedVP = { value: projection };
+    }
     shader.uniforms.dampness = roadDampness;
     shader.uniforms.halfWidth = { value: ROAD };
     shader.vertexShader =
       'varying vec4 reflectionUV;uniform mat4 reflectedVP;attribute float streetLight;varying float vStreetLight;\n' +
       shader.vertexShader.replace(
         '#include <project_vertex>',
-        '#include <project_vertex>\nvStreetLight=streetLight;reflectionUV=reflectedVP*modelMatrix*vec4(transformed,1.);'
+        `#include <project_vertex>
+        vStreetLight=streetLight;
+        #ifdef PLANAR_REFLECTION
+          reflectionUV=reflectedVP*modelMatrix*vec4(transformed,1.);
+        #endif`
       );
     shader.fragmentShader =
       'varying vec4 reflectionUV;uniform sampler2D reflected;uniform float dampness,halfWidth;varying float vStreetLight;\n' +
@@ -148,6 +158,7 @@ function wetRoad() {
         .replace(
           '#include <opaque_fragment>',
           `
+  #ifdef PLANAR_REFLECTION
   vec2 coord=reflectionUV.xy/reflectionUV.w*.5+.5;
   float wet=water*water*(1.-smoothstep(14.,52.,vViewPosition.z));
   float fresnel=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
@@ -155,6 +166,7 @@ function wetRoad() {
     vec3 image=texture2D(reflected,coord+(normal-pavementNormal).xy*.034).rgb;
     outgoingLight=mix(outgoingLight,image,wet*(.265+.36*fresnel));
   }
+  #endif
   outgoingLight+=vStreetLight*exp(-.079*edge*edge)*diffuseColor.rgb*vec3(1.46,.867,.421);
   #include <opaque_fragment>`
         );

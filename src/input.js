@@ -1,8 +1,9 @@
 import { $, note } from './ui/dom.js';
 import { initAudio, audioUpdate } from './audio.js';
-import { keys, game, inGame, blocked } from './state.js';
+import { keys, game, inGame, blocked, clearInput, touch } from './state.js';
 import { attack } from './race/combat.js';
 import { select, screen, changeClass } from './ui/menu.js';
+import { bindTouch, syncPad } from './touch.js';
 
 const attacks = {
   Insert: 'punch',
@@ -19,7 +20,7 @@ const attacks = {
 let multiplayer;
 function activate() {
   $('focus').hidden = true;
-  if (game.state !== 'multiplayer') $('view').focus({ preventScroll: true });
+  if (!touch && game.state !== 'multiplayer') $('view').focus({ preventScroll: true });
   initAudio();
 }
 function toggleFullscreen() {
@@ -29,9 +30,37 @@ function toggleFullscreen() {
   if (!request) note('Fullscreen is not supported here');
   else request.catch(() => note('Fullscreen unavailable - try F11'));
 }
+function mute() {
+  game.muted = !game.muted;
+  const label = game.muted ? 'Sound off' : 'Sound on';
+  $('sound').textContent = $('touchMute').textContent = $('pauseMute').textContent = label;
+  audioUpdate();
+  note(game.muted ? 'Muted' : 'Sound on');
+}
+function camera() {
+  game.helmetView = !game.helmetView;
+  note(game.helmetView ? 'Helmet camera' : 'Chase camera');
+}
+function driveInput(code) {
+  const strike = game.state === 'racing' ? attacks[code] : undefined;
+  if (game.online) multiplayer.controls(strike);
+  else if (strike) attack(strike);
+}
+function quit() {
+  if (game.online) return multiplayer.quit();
+  cancelAnimationFrame(game.frameId);
+  $('notice').hidden = true;
+  screen('menu');
+}
+function back() {
+  if (game.state === 'garage') screen(game.origin, game.origin === 'finished' ? 1 : 2);
+  else if (game.state === 'tracks') screen('menu', game.endless ? 3 : 4);
+  else screen('menu', game.state === 'help' ? 1 : 0);
+}
 function pause(value) {
   if (game.online && !value && !multiplayer.connected()) return;
-  keys.clear();
+  clearInput();
+  if (touch) syncPad();
   game.player.queued = null;
   game.player.steering = 0;
   game.paused = value;
@@ -47,9 +76,11 @@ function pause(value) {
   if (!value) game.last = performance.now();
 }
 function lostFocus() {
-  keys.clear();
   if (inGame()) pause(true);
-  else $('focus').hidden = false;
+  else {
+    clearInput();
+    $('focus').hidden = false;
+  }
 }
 
 function bindInput(changeResolution, network) {
@@ -58,7 +89,8 @@ function bindInput(changeResolution, network) {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) lostFocus();
   });
-  window.addEventListener('pointerdown', activate);
+  window.addEventListener(touch ? 'pointerup' : 'pointerdown', activate);
+  if (touch) bindTouch({ drive: driveInput, pause, quit, camera, mute, back });
   $('full').onclick = toggleFullscreen;
   $('resolution').onclick = changeResolution;
   window.addEventListener('keydown', (e) => {
@@ -71,7 +103,10 @@ function bindInput(changeResolution, network) {
     if (e.repeat || keys.has(code) || e.metaKey || e.ctrlKey || e.altKey) return;
     activate();
     keys.add(code);
-    if (code === 'KeyR' || (e.target === $('resolution') && (code === 'Enter' || code === 'Space'))) {
+    if (
+      !touch &&
+      (code === 'KeyR' || (e.target === $('resolution') && (code === 'Enter' || code === 'Space')))
+    ) {
       changeResolution();
       return;
     }
@@ -80,27 +115,14 @@ function bindInput(changeResolution, network) {
       return;
     }
     if (code === 'KeyM') {
-      game.muted = !game.muted;
-      $('sound').textContent = game.muted ? 'Sound off' : 'Sound on';
-      audioUpdate();
-      note(game.muted ? 'Muted' : 'Sound on');
+      mute();
       return;
     }
     if (inGame()) {
-      if (game.paused && code === 'KeyB') {
-        if (game.online) return multiplayer.quit();
-        cancelAnimationFrame(game.frameId);
-        $('notice').hidden = true;
-        screen('menu');
-      } else if (code === 'KeyP' || code === 'Escape') pause(!game.paused);
-      else if (!game.paused && code === 'KeyV') {
-        game.helmetView = !game.helmetView;
-        note(game.helmetView ? 'Helmet camera' : 'Chase camera');
-      } else if (!game.paused) {
-        const strike = game.state === 'racing' ? attacks[code] : undefined;
-        if (game.online) multiplayer.controls(strike);
-        else if (strike) attack(strike);
-      }
+      if (game.paused && code === 'KeyB') quit();
+      else if (code === 'KeyP' || code === 'Escape') pause(!game.paused);
+      else if (!game.paused && code === 'KeyV') camera();
+      else if (!game.paused) driveInput(code);
       return;
     }
     if (game.loading) return;
@@ -113,11 +135,7 @@ function bindInput(changeResolution, network) {
     if (code === 'ArrowDown' || code === 'KeyS' || (game.state === 'garage' && code === 'ArrowRight'))
       select(game.selection + 1);
     if (code === 'Enter') game.actions[game.selection][2]();
-    if (code === 'Escape' && game.state !== 'menu') {
-      if (game.state === 'garage') screen(game.origin, game.origin === 'finished' ? 1 : 2);
-      else if (game.state === 'tracks') screen('menu', game.endless ? 3 : 4);
-      else screen('menu', game.state === 'help' ? 1 : 0);
-    }
+    if (code === 'Escape' && game.state !== 'menu') back();
   });
   window.addEventListener('keyup', (e) => {
     keys.delete(e.code);

@@ -3,7 +3,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Apex Outlaws | Pacific Coast</title>
     <style>
 * {
@@ -841,6 +841,725 @@ tr:nth-child(even) {
   left: 3cqw;
   right: auto;
 }
+/* Coarse pointers only. Keep the keyboard layout unchanged on narrow desktop windows. */
+html:not(.touch) .touchOnly,
+.touch #front footer,
+.touch #resolution,
+.touch #front.multiplayer > header,
+.touch #pause .keyboardOnly,
+.touch .keyboardOnly,
+.touch #tips,
+.touch #bars,
+.touch #weapon {
+  display: none;
+}
+.touch body {
+  height: 100dvh;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  -webkit-user-select: none;
+}
+.touch #game {
+  --top: max(6px, env(safe-area-inset-top));
+  --bottom: max(12px, env(safe-area-inset-bottom));
+  --left: max(2.5vw, env(safe-area-inset-left));
+  --right: max(2.5vw, env(safe-area-inset-right));
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  background: #100e18;
+}
+.touch #view,
+.touch #names,
+.touch #streaks {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  height: 100%;
+}
+.touch button {
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch button:active:enabled {
+  filter: brightness(1.3);
+}
+.touch #poster {
+  object-fit: cover;
+  object-position: 74% center;
+}
+.touch #front {
+  padding: var(--top) calc(var(--right) + 8px) var(--bottom) calc(var(--left) + 8px);
+  justify-content: flex-start;
+  overflow: auto;
+  overscroll-behavior: contain;
+  gap: 8px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+.touch #front header {
+  flex: none;
+  height: auto;
+  gap: 8px;
+}
+.touch .badge {
+  font-size: 12px;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.touch #money {
+  font-size: 16px;
+}
+.touch #full,
+.touch #touchBack,
+.touch #touchMute {
+  background: #100e18cd;
+  font-size: 12px;
+  letter-spacing: 0.035em;
+  border: 1px solid #fff4dc70;
+  transform: skew(-6deg);
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.touch #touchBack svg {
+  width: 20px;
+  height: 20px;
+}
+.touch #panel,
+.touch #multiplayer,
+.touch #multiplayer:has(#entry:not([hidden])) {
+  position: relative;
+  inset: auto;
+  transform: none;
+  flex: none;
+  margin: auto 0;
+  width: min(100%, 460px);
+}
+.touch #logo {
+  width: min(85%, 54dvh);
+  margin: 0 0 10px -6px;
+}
+.touch #front #options {
+  width: 100%;
+  gap: 7px 12px;
+  margin: 0;
+}
+.touch #front.menu #options,
+.touch #front.tracks #options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.touch #front.tracks .option {
+  font-size: 14px;
+}
+.touch #front.garage #options {
+  grid-template-columns: 1fr 1fr;
+}
+.touch .garage .option:nth-child(-n + 3) {
+  grid-column: span 2;
+}
+.touch .menu .option:last-child {
+  grid-area: 1 / 2;
+}
+.touch .menu .option small,
+.touch .option.active:after,
+.touch .classPicker kbd,
+.touch #preview {
+  display: none;
+}
+.touch #front .option {
+  height: auto;
+  justify-content: flex-start;
+  transform: skew(-8deg);
+  gap: 9px;
+  padding: 7px 12px;
+  font-size: clamp(14px, 2.3vw, 17px);
+  background-color: #100e18ab;
+}
+.touch .option svg {
+  width: 18px;
+  height: 18px;
+}
+.touch #front .option.active {
+  background: var(--hot);
+}
+.touch #front h1,
+.touch .roomHeader h2 {
+  font-size: clamp(24px, 4.4vw, 36px);
+  letter-spacing: -0.04em;
+}
+.touch #front #details,
+.touch #front #report,
+.touch .price {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.touch #details:not(:empty) {
+  margin: 10px 0;
+}
+.touch #details strong {
+  font-size: 22px;
+}
+.touch .classPicker {
+  gap: 12px;
+}
+.touch .classPicker b {
+  width: 70px;
+}
+.touch .classPicker button {
+  font-size: 19px;
+}
+.touch #front.help #panel {
+  width: min(100%, 660px);
+}
+.touch #front.garage #panel {
+  width: min(100%, 350px);
+}
+.touch #front.garage .option {
+  font-size: 14px;
+}
+.touch .levels i {
+  width: 10px;
+  height: 9px;
+}
+.touch table {
+  font-size: 15px;
+}
+.touch td,
+.touch th {
+  padding: 7px;
+}
+.touch td:first-child {
+  width: 30%;
+}
+
+/* Room entry, lobby and classification */
+.touch #multiplayer {
+  width: min(100%, 960px);
+  margin-inline: auto;
+}
+.touch #front.multiplayer {
+  background: linear-gradient(100deg, #0a0812e8, #110c1d70);
+}
+.touch #multiplayer .roomHeader {
+  gap: 8px;
+}
+.touch .pit,
+.touch #lobby {
+  margin-top: 8px;
+}
+.touch .pit {
+  min-width: 0;
+  padding: 12px 16px;
+  border-top-width: 2px;
+}
+.touch .pitLabel {
+  font-size: 12px;
+  line-height: 1.35;
+}
+.touch #multiplayer button,
+.touch #multiplayer #joinRoom {
+  height: auto;
+  min-height: 44px;
+  font-size: 13px;
+  padding: 6px 12px;
+}
+.touch #multiplayer button.primary,
+.touch #multiplayer .invited #joinRoom {
+  color: var(--dark);
+  background: var(--hot);
+  font-size: 16px;
+  margin-top: 10px;
+  transform: skew(-6deg);
+}
+.touch #multiplayer .invited #joinRoom {
+  margin: 0;
+}
+.touch #entry {
+  display: flex;
+  flex-direction: column;
+}
+.touch #multiplayer .invited #createRoom {
+  order: 1;
+  font-size: 13px;
+  background: none;
+  color: var(--paper);
+  border-color: #fff6df78;
+  transform: none;
+}
+.touch #multiplayer label,
+.touch .joinLine {
+  gap: 10px;
+  margin-top: 8px;
+}
+.touch #multiplayer input,
+.touch #multiplayer select {
+  -webkit-user-select: text;
+  height: 44px;
+  width: 64%;
+  font-size: 16px;
+  padding: 0 10px;
+  color-scheme: dark;
+}
+.touch #multiplayer p,
+.touch #roomStatus {
+  font-size: 15px;
+  margin-top: 10px;
+}
+.touch #roomStatus:empty {
+  display: none;
+}
+.touch #lobby {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.touch #lobby fieldset {
+  min-width: 0;
+}
+.touch #setup:disabled select {
+  appearance: none;
+  height: 30px;
+  background: none;
+  border: none;
+  text-align: right;
+  padding: 0;
+  -webkit-text-fill-color: var(--paper);
+}
+.touch #code {
+  font-size: clamp(17px, 2.7vw, 24px);
+  letter-spacing: 0.06em;
+}
+.touch #multiplayer #invite {
+  font-size: 16px;
+  margin-top: 5px;
+  text-overflow: ellipsis;
+}
+.touch #multiplayer li,
+.touch #multiplayer #scores li {
+  font-size: 14px;
+  height: 32px;
+  gap: 7px;
+}
+.touch #multiplayer li small {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.touch #multiplayer #rematch {
+  width: 100%;
+}
+
+/* Two independent thumb zones. Keep the centre of the road clear. */
+.touch #ridePad {
+  --gap: clamp(5px, 0.9vw, 10px);
+  --key: clamp(46px, 13dvh, 62px);
+  --pedal: clamp(54px, 16dvh, 82px);
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.touch #ridePad button {
+  padding: 0;
+  gap: 4px;
+  background: #100f1bce;
+  border: 1px solid #fff3dc96;
+  border-radius: 12px 4px;
+  font-size: clamp(10px, 1.3vw, 13px);
+  font-weight: 900;
+  letter-spacing: 0.025em;
+  touch-action: none;
+}
+.touch #ridePad svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.5;
+}
+.touch #touchPause,
+.touch #touchCamera {
+  position: absolute;
+  top: var(--top);
+}
+.touch #touchPause,
+.touch #steering {
+  left: var(--left);
+}
+.touch #touchCamera,
+.touch #actions {
+  right: var(--right);
+}
+.touch #steering,
+.touch #actions {
+  position: absolute;
+  bottom: var(--bottom);
+  display: grid;
+  gap: var(--gap);
+}
+.touch #steering {
+  width: clamp(124px, 19vw, 190px);
+}
+.touch #actions {
+  width: clamp(199px, 26vw, 262px);
+}
+.touch #steering > div,
+.touch #actions > div {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--gap);
+}
+.touch #actions > div {
+  grid-template-columns: 1.14fr 0.86fr 1fr;
+  height: var(--key);
+}
+.touch #steering > div {
+  grid-template-rows: var(--key) var(--pedal);
+}
+.touch #actions [data-slide] {
+  height: var(--pedal);
+}
+.touch #actions button {
+  flex-direction: column;
+}
+.touch #steering [data-code^='Arrow'] svg {
+  width: 32px;
+  height: 32px;
+  stroke-width: 3.5;
+}
+.touch #ridePad #autoGas {
+  letter-spacing: 0.06em;
+  font-size: 11px;
+  gap: 8px;
+}
+.touch #autoGas::after {
+  content: 'Off';
+  color: #ffb499;
+}
+.touch #autoGas[aria-pressed='true']::after {
+  content: 'On';
+  color: inherit;
+}
+.touch #actions [data-slide] button {
+  font-size: clamp(13px, 1.8vw, 18px);
+  font-style: italic;
+}
+.touch #ridePad #gas:not(.pressed) {
+  background: var(--hot);
+  color: var(--dark);
+}
+.touch #ridePad #brake:not(.pressed) {
+  color: #ffb499;
+}
+.touch #ridePad #nitro:not(.pressed) {
+  color: #83eeff;
+}
+.touch #nitro .meter {
+  width: 70%;
+  height: 5px;
+  margin: 0;
+}
+.touch #touchBoost {
+  background: #56dcff;
+}
+.touch #ridePad button:is(.pressed, [aria-pressed='true']) {
+  color: var(--dark);
+  border-color: var(--paper);
+  background: var(--paper);
+}
+.touch #ridePad #autoGas[aria-pressed='true'] {
+  background: #83eeff;
+}
+
+/* Instruments */
+.touch #instruments {
+  height: 82px;
+  padding: var(--top) calc(var(--right) + 54px) 0 calc(var(--left) + 54px);
+}
+.touch .gauge {
+  font-size: 11px;
+  line-height: 1.1;
+}
+.touch .gauge small {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+.touch .gauge strong {
+  font-size: clamp(21px, 3.7vw, 31px);
+}
+.touch .gauge:last-child {
+  text-align: right;
+}
+.touch #bend,
+.touch #wanted {
+  top: calc(var(--top) + 51px);
+  font-size: 11px;
+  padding: 5px 8px;
+}
+.touch #bend {
+  left: var(--left);
+}
+.touch #wanted {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  max-width: 40%;
+}
+.touch #wanted .meter {
+  width: 100%;
+  margin: 0;
+  height: 4px;
+}
+.touch #onlineClock,
+.touch #riders {
+  right: var(--right);
+  top: calc(var(--top) + 50px);
+  font-size: 10px;
+}
+.touch #riders {
+  top: calc(var(--top) + 72px);
+  gap: 2px;
+}
+.touch #riders > div,
+.touch #onlineClock {
+  padding: 4px 6px;
+  line-height: 1.1;
+}
+.touch #riders > div {
+  width: clamp(128px, 22vw, 196px);
+  gap: 6px;
+}
+.touch #riders .local {
+  display: none;
+}
+.touch #riders > div::after {
+  width: 3px;
+}
+.touch .name {
+  font-size: clamp(10px, 1.4vw, 13px);
+  padding: 2px 5px;
+}
+.touch #counter {
+  font-size: clamp(44px, 14dvh, 96px);
+  top: calc(50% - min(12vw, 21dvh));
+}
+.touch #callout {
+  font-size: clamp(13px, 2.2vw, 19px);
+  top: calc(50% - min(9vw, 15dvh));
+  max-width: 45%;
+  text-wrap: balance;
+}
+.touch #pause,
+.touch #problem {
+  display: grid;
+  align-content: center;
+  inset: 0;
+  transform: none;
+  padding: 16px;
+  font-size: 22px;
+  background: #0a0812e0;
+}
+.touch #pause small {
+  font-size: 15px;
+}
+.touch #pauseActions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  gap: 10px;
+}
+.touch #pauseActions button {
+  font-size: 14px;
+  background: #211e28;
+  border: 1px solid #fff4dc70;
+  transform: skew(-8deg);
+  padding: 6px 16px;
+}
+.touch #pauseActions #resumeRide {
+  color: var(--dark);
+  background: var(--hot);
+}
+.touch #resumeRide:disabled {
+  opacity: 0.5;
+}
+.touch #notice {
+  font-size: 14px;
+  padding: 6px 12px;
+  pointer-events: none;
+}
+.touch #game #hud:not([hidden]) ~ #notice {
+  inset: auto auto var(--bottom) 50%;
+  transform: translateX(-50%);
+  max-width: 30%;
+}
+
+@media (max-height: 420px), (max-height: 620px) and (orientation: portrait) {
+  .touch .pit {
+    padding: 7px 10px;
+  }
+  .touch #multiplayer label,
+  .touch #multiplayer button.primary,
+  .touch #roomStatus {
+    margin-top: 4px;
+  }
+  .touch #lobby p {
+    display: none;
+  }
+  .touch #multiplayer li,
+  .touch #multiplayer #scores li {
+    height: 26px;
+  }
+  .touch #roomStatus {
+    font-size: 13px;
+  }
+}
+@media (max-height: 340px) and (orientation: landscape) {
+  .touch #front.menu header {
+    position: absolute;
+    z-index: 1;
+    top: var(--top);
+    right: calc(var(--right) + 6px);
+  }
+  .touch .menu .badge,
+  .touch .menu #money {
+    display: none;
+  }
+  .touch #lobby fieldset {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 38%;
+    gap: 6px;
+  }
+  .touch #multiplayer #gridSize {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .touch #lobby .pit {
+    padding-block: 4px;
+  }
+  .touch #multiplayer #seats li {
+    height: 21px;
+  }
+  .touch #multiplayer #seats {
+    margin-top: 2px;
+  }
+  .touch #multiplayer #setup label:first-child {
+    grid-column: span 2;
+  }
+  .touch #multiplayer #setup label:not(:first-child) {
+    flex-direction: column;
+    align-items: stretch;
+    font-size: 11px;
+    gap: 3px;
+    margin: 0;
+  }
+  .touch #setup label:not(:first-child) select {
+    width: 100%;
+    text-align: left;
+  }
+}
+@media (max-width: 670px) {
+  .touch #front header .badge,
+  .touch #front:not(.garage) #money {
+    display: none;
+  }
+  .touch #front header .row {
+    margin-left: auto;
+  }
+  .touch #multiplayer .roomHeader button {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+}
+@media (max-width: 529px) {
+  .touch #lobby {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .touch #scores {
+    columns: 1;
+  }
+  .touch #front.menu #panel {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .touch #front.menu #options,
+  .touch #front.tracks #options {
+    grid-template-columns: 1fr;
+  }
+  .touch .menu .option:last-child {
+    grid-area: 2 / 1;
+  }
+  .touch #front.menu {
+    background: linear-gradient(#100e1855 5%, transparent 33%, #100e18be 85%);
+  }
+  .touch #front .option {
+    font-size: 16px;
+  }
+}
+@media (orientation: portrait) {
+  .touch #game {
+    --bottom: max(4dvh, env(safe-area-inset-bottom));
+  }
+  .touch #ridePad {
+    --key: 52px;
+    --pedal: 66px;
+  }
+  .touch #view,
+  .touch #names,
+  .touch #streaks {
+    bottom: 78px;
+    height: clamp(56.25vw, 100% - 300px, 100vw);
+  }
+  .touch #steering {
+    width: min(36vw, 188px);
+  }
+  .touch #actions {
+    width: min(56vw, 274px);
+  }
+  .touch #counter,
+  .touch #callout {
+    top: calc(50% - min(28vw, 19dvh));
+  }
+  .touch #wanted {
+    top: calc(var(--top) + 95px);
+    left: var(--left);
+    transform: none;
+  }
+  .touch #game #hud:not([hidden]) ~ #notice {
+    bottom: calc(var(--bottom) + 135px);
+    max-width: 50%;
+  }
+}
+@media (max-width: 450px) {
+  .touch #distanceUnit,
+  .touch #speed {
+    display: block;
+  }
+  .touch .gauge {
+    font-size: 10px;
+    letter-spacing: 0.035em;
+  }
+  .touch .gauge small {
+    font-size: 9px;
+  }
+  .touch #onlineClock {
+    top: calc(var(--top) + 56px);
+  }
+  .touch #riders {
+    top: calc(var(--top) + 78px);
+  }
+  .touch #steering [aria-label^='Lean'] svg {
+    width: 16px;
+  }
+  .touch #ridePad [data-code='KeyK'] {
+    letter-spacing: 0;
+  }
+  .touch #multiplayer #joinRoom {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+}
 </style>
     <script type="importmap">
       {
@@ -857,6 +1576,9 @@ tr:nth-child(even) {
       <canvas id="poster" width="1920" height="1080"></canvas>
       <section id="front" class="layer">
         <header>
+          <button class="touchOnly" id="touchBack" aria-label="Back" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-7 7 7 7M3 12h17" /></svg>
+          </button>
           <div class="badge">
             <svg viewBox="0 0 32 32"><path d="M1 26 13 6l5 8 4-5 9 17H1Zm6-10 6-1 4 4 3-3 5 3" /></svg>
             <span id="courseName">Pacific Coast</span>
@@ -867,6 +1589,7 @@ tr:nth-child(even) {
           </div>
           <div class="row">
             <span id="money">$0</span>
+            <button class="touchOnly" id="touchMute">Sound on</button>
             <button id="resolution" aria-label="Native rendering resolution" aria-keyshortcuts="R" aria-pressed="false">
               <kbd>R</kbd> Resolution <span id="resolutionLabel">1080p cap</span>
             </button>
@@ -889,10 +1612,13 @@ tr:nth-child(even) {
             <button id="exitRoom">Back to menu</button>
           </div>
           <div id="entry" class="pit">
-            <div class="pitLabel">Private race &nbsp; / &nbsp; 2&ndash;4 riders &nbsp; + &nbsp; optional bots</div>
+            <div class="pitLabel">
+              <span class="keyboardOnly">Private race &nbsp; / &nbsp; </span>2&ndash;4 riders &nbsp; + &nbsp; optional
+              bots
+            </div>
             <label>
               Rider name
-              <input id="riderName" autocomplete="off" maxlength="16" placeholder="Optional" />
+              <input id="riderName" autocomplete="off" autocorrect="off" maxlength="16" placeholder="Optional" />
             </label>
             <label id="addressLabel">
               Race server
@@ -904,6 +1630,8 @@ tr:nth-child(even) {
                 id="roomCode"
                 aria-label="Room code"
                 autocomplete="off"
+                autocapitalize="characters"
+                autocorrect="off"
                 spellcheck="false"
                 maxlength="6"
                 placeholder="Room code"
@@ -1012,11 +1740,71 @@ tr:nth-child(even) {
           WASD / Arrows &nbsp; Ride &nbsp; &bull; &nbsp; J / K / L &nbsp; Fight &nbsp; &bull; &nbsp; N &nbsp; Nitro
           &nbsp; &bull; &nbsp; V &nbsp; Camera &nbsp; &bull; &nbsp; P &nbsp; Pause
         </div>
+        <div id="ridePad" class="touchOnly layer">
+          <button id="touchPause" aria-label="Pause">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14" stroke-width="4" /></svg>
+          </button>
+          <button id="touchCamera" aria-label="Switch camera">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 7h4l2-3h6l2 3h4v13H3Z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+          </button>
+          <div id="steering">
+            <button id="autoGas" aria-pressed="false">Auto gas</button>
+            <div data-slide>
+              <button data-code="Home" aria-label="Lean left">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7m7-14-7 7 7 7" /></svg>
+                Lean
+              </button>
+              <button data-code="PageUp" aria-label="Lean right">
+                Lean
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 7 7-7 7m7-14 7 7-7 7" /></svg>
+              </button>
+              <button data-code="ArrowLeft" aria-label="Steer left">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8" /></svg>
+              </button>
+              <button data-code="ArrowRight" aria-label="Steer right">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8" /></svg>
+              </button>
+            </div>
+          </div>
+          <div id="actions">
+            <div>
+              <button data-code="KeyK">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-6 6 6 6M4 10h10q6 0 6 6v3" /></svg>
+                Backhand
+              </button>
+              <button data-code="KeyL">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m5 4 8 2-1 6 8 3 1 4H3l1-8Zm0 8h7m-9 4h17" />
+                </svg>
+                Kick
+              </button>
+              <button data-code="KeyJ" id="touchPunch" aria-label="Punch, steal or swing a weapon"></button>
+            </div>
+            <div data-slide>
+              <button data-code="ArrowDown" id="brake">Brake</button>
+              <button data-code="KeyN" id="nitro">
+                Nitro
+                <span class="meter"><i id="touchBoost"></i></span>
+              </button>
+              <button data-code="ArrowUp" id="gas">Gas</button>
+            </div>
+          </div>
+        </div>
       </section>
       <div id="pause" hidden>
         <span id="pauseLabel">Paused - Press P to resume</span>
-        <small id="resumeHint" hidden>Press P to resume riding. Your bike is coasting.</small>
-        <small>R to switch resolution &nbsp; / &nbsp; B to return to the menu</small>
+        <small id="resumeHint" hidden
+          ><span class="keyboardOnly">Press P to resume riding. </span>Your bike is coasting.</small
+        >
+        <small class="keyboardOnly">R to switch resolution &nbsp; / &nbsp; B to return to the menu</small>
+        <div class="touchOnly" id="pauseActions">
+          <button id="resumeRide">Resume</button>
+          <button id="pauseMute">Sound on</button>
+          <button id="quitRide">Quit race</button>
+        </div>
       </div>
       <div id="notice" role="status" hidden></div>
       <div id="problem" role="alert" hidden></div>
@@ -1073,7 +1861,17 @@ var blocked = /* @__PURE__ */ new Set([
   "Home",
   "Insert"
 ]);
-var held = (...codes) => codes.some((code) => keys.has(code));
+var touch = globalThis.matchMedia?.("(pointer: coarse)").matches ?? false;
+var contacts = /* @__PURE__ */ new Map();
+function clearInput() {
+  keys.clear();
+  contacts.clear();
+}
+function held(...codes) {
+  if (codes.some((code) => keys.has(code))) return true;
+  for (const code of contacts.values()) if (codes.includes(code)) return true;
+  return false;
+}
 
 // src/ui/dom.js
 var $ = (id) => document.getElementById(id);
@@ -1102,16 +1900,22 @@ var camera;
 var mergeGeometries;
 var geo = {};
 var mat = {};
+var hdr;
 function renderSize(viewWidth, pixelRatio, native, limit) {
   const requested = Math.round(viewWidth * Math.min(pixelRatio, 2));
   const width = Math.max(1, Math.min(requested, native ? limit : Math.min(1920, limit)));
   return { width, height: Math.max(1, Math.round(width * 9 / 16)) };
+}
+function phoneSize({ width, height }, pixelRatio, limit) {
+  const scale = Math.min(pixelRatio, 1.5, 960 / width, 540 / height, limit / Math.max(width, height));
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 function initDevice(three, utils, gl2) {
   T = three;
   V = T.Vector3;
   mergeGeometries = utils.mergeGeometries;
   renderer = new T.WebGLRenderer({ canvas: $("view"), context: gl2, powerPreference: "high-performance" });
+  hdr = renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float");
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -1391,6 +2195,7 @@ function bake(parent) {
   }
 }
 function shellGeometry(stations, roundness = 0.62, sides = 36) {
+  if (touch && sides > 12) sides = Math.max(12, Math.round(sides / 8) * 4);
   const positions = [], uv = [], indices = [];
   const curve = (v) => Math.abs(v) < 1e-8 ? 0 : Math.sign(v) * Math.abs(v) ** roundness;
   stations.forEach(([z, w, low, high, x = 0, cant = 0], i) => {
@@ -1457,7 +2262,8 @@ function sidePanel(parent, material, side, stations, roundness = 0.42) {
 }
 function piping(parent, material, points, radius) {
   const path = new T.CatmullRomCurve3(points.map((v) => new V(...v)));
-  return mesh(parent, new T.TubeGeometry(path, points.length * 3, radius, 7, false), material);
+  const segments = points.length * (touch ? 2 : 3);
+  return mesh(parent, new T.TubeGeometry(path, segments, radius, touch ? 5 : 7, false), material);
 }
 
 // src/render/textures.js
@@ -1543,7 +2349,7 @@ function roadWear(n, rand, height) {
   return wear;
 }
 function surface(kind, base) {
-  const road = kind === "asphalt", n = road ? 1024 : 512, rand = randomSource(base[0]);
+  const road = kind === "asphalt", n = (road ? 1024 : 512) / (touch ? 2 : 1), rand = randomSource(base[0]);
   const height = fractal(n, rand, road ? 0.89 : 0.81);
   const wear = road && roadWear(n, rand, height);
   const wet = road && fractal(n, rand, 0.63).map((h, i) => clamp(0.21 + h * 1.61 - height[i] * 0.091, 0, 1));
@@ -2023,7 +2829,7 @@ var siren;
 var noise;
 function initAudio() {
   if (audio) {
-    if (audio.state === "suspended") audio.resume();
+    if (audio.state === "suspended" || audio.state === "interrupted") audio.resume();
     return;
   }
   audio = new AudioContext();
@@ -2449,7 +3255,7 @@ function riderPose(a, phase = a.swing ? a.swing.elapsed / a.swing.duration : 0, 
   const { shift, brace, recoil, lean } = a.motion;
   const side = a.swing?.side || 1;
   const kick = a.swing?.type === "kick";
-  const back = a.swing?.type === "backhand";
+  const back2 = a.swing?.type === "backhand";
   const wind2 = ramp(phase, 0, 0.18) * (1 - ramp(phase, 0.18, 0.36));
   const extension = ramp(phase, 0.16, CONTACT_PHASE) * (1 - ramp(phase, RELEASE_PHASE, 1));
   const tuck = ramp(a.speed, 24, 193) * (1 - extension);
@@ -2465,12 +3271,12 @@ function riderPose(a, phase = a.swing ? a.swing.elapsed / a.swing.duration : 0, 
     tuck,
     strike,
     footDown,
-    x: shift * 0.125 + strike * (kick ? 0.193 : back ? 0.105 : 0.14) - footDown * 0.026,
+    x: shift * 0.125 + strike * (kick ? 0.193 : back2 ? 0.105 : 0.14) - footDown * 0.026,
     y: seat + 0.076 + bob + 0.022 * abs(shift) + 0.023 * extension,
     z: 0.166 - brace * 0.058 + 0.018 * tuck - (kick ? 0 : 0.049 * extension),
     pitch: -pitch - (police ? 0.17 : 0.26) * tuck + (kick ? 0.26 : 0.072) * extension + 0.15 * abs(recoil) + brace * 0.165 + 0.07 * footDown,
-    twist: -side * (back ? 0.24 : 0.57) * extension + side * (back ? 0.63 : 0.29) * wind2 - 0.12 * shift,
-    roll: -0.22 * shift + 0.09 * (lean - shift) - strike * (kick ? -0.21 : back ? 0.54 : 0.65) - recoil * 0.56
+    twist: -side * (back2 ? 0.24 : 0.57) * extension + side * (back2 ? 0.63 : 0.29) * wind2 - 0.12 * shift,
+    roll: -0.22 * shift + 0.09 * (lean - shift) - strike * (kick ? -0.21 : back2 ? 0.54 : 0.65) - recoil * 0.56
   };
   if (extension && !kick) {
     const [x, y, z] = limbAnchor(body, -side, false);
@@ -3917,11 +4723,11 @@ function reachForBike(k, hand2, foot, recovery, side) {
 }
 function extendLimb(rider, swing2, start3, end2, body) {
   const { side, type, aim, elapsed, duration } = swing2;
-  const kick = type === "kick", back = type === "backhand";
-  const chamber = kick ? new V(side * 0.327, 0.596, 0.381) : new V(side * (back ? 0.044 : 0.32), 1.39, back ? -0.398 : 0.034);
-  const direction = aim ? rider.worldToLocal(new V(...aim.point)).sub(start3) : new V(side, kick ? 0.025 : 0.18, back ? 0.62 : -0.12);
+  const kick = type === "kick", back2 = type === "backhand";
+  const chamber = kick ? new V(side * 0.327, 0.596, 0.381) : new V(side * (back2 ? 0.044 : 0.32), 1.39, back2 ? -0.398 : 0.034);
+  const direction = aim ? rider.worldToLocal(new V(...aim.point)).sub(start3) : new V(side, kick ? 0.025 : 0.18, back2 ? 0.62 : -0.12);
   const sweep = elapsed / duration - CONTACT_PHASE;
-  if (back || swing2.weapon) direction.z += sweep * (1 - body.extension) * (back ? 1.65 : 2.8);
+  if (back2 || swing2.weapon) direction.z += sweep * (1 - body.extension) * (back2 ? 1.65 : 2.8);
   direction.normalize();
   const reach = aim ? aim.reach : (kick ? LEG : ARM) * 1.994;
   end2.lerp(chamber, body.wind).lerp(start3.clone().addScaledVector(direction, reach), body.extension);
@@ -4014,7 +4820,9 @@ function pose(a, dt) {
   place(b.root, a.s, a.x);
   b.root.rotateY(yaw);
   b.root.visible = true;
-  const detailed = abs(gap) < (b.lean.visible ? 25 : 22) || a.crash > 0;
+  const distance = touch ? Math.hypot(gap, a.x - game.player.x) : abs(gap);
+  const range2 = touch ? 9 : 22;
+  const detailed = distance < range2 + (b.lean.visible ? 3 : 0) || a.crash > 0;
   b.distant.rotation.z = -lean;
   b.distant.position.y = 0.092 * (1 - cos(lean));
   b.glow.visible = !a.crash && detailed;
@@ -4024,8 +4832,8 @@ function pose(a, dt) {
   }
   if (!detailed) return;
   const full = b.detail(
-    a.crash || a.swing || a === game.cop ? 0 : abs(gap),
-    Math.min(14, Math.max(4.4, renderer.domElement.height / 150)) + (game.helmetView ? 2 : 0)
+    a.crash || a.swing || a === game.cop ? 0 : distance,
+    touch ? 3.5 : clamp(renderer.domElement.height / 150, 4.4, 14) + (game.helmetView ? 2 : 0)
   );
   const recovery = a.human && a.crash ? recoveryPose(a.crash) : null;
   poseFrame(b, a, recovery);
@@ -4244,7 +5052,11 @@ function vehicleFinishes() {
   };
 }
 function graphic(draw2, size = 512) {
-  const map = canvasMap(size, draw2);
+  const resolution = touch ? Math.min(size, 256) : size;
+  const map = canvasMap(resolution, (c) => {
+    c.scale(resolution / size, resolution / size);
+    draw2(c, size);
+  });
   map.wrapS = map.wrapT = T.ClampToEdgeWrapping;
   return map;
 }
@@ -4333,7 +5145,7 @@ function reflectionStudio(studio, night) {
 
 // src/render/horizon.js
 function ridge(foothills, sample) {
-  const columns = 1536, rows = foothills ? 10 : 23;
+  const columns = touch ? 768 : 1536, rows = foothills ? 10 : 23;
   const positions = [], uv = [], indices = [];
   for (let row2 = 0; row2 <= rows; row2++) {
     const t = 1 - (1 - row2 / rows) ** 1.4;
@@ -4366,7 +5178,7 @@ function ridge(foothills, sample) {
 }
 function createHorizon(sky2, sunDirection2) {
   const range2 = group(sky2);
-  const n = 512;
+  const n = touch ? 256 : 512;
   const field = fractal(n, randomSource(385), 0.59);
   const cloudMap = pixels(n, (i) => [128 + field[i] * 151, 0, 0]);
   function sample(u, v) {
@@ -4498,6 +5310,7 @@ function setAtmosphere() {
   mat.asphalt.color.setHex(night ? 11384271 : 16777215);
   roadDampness.value = route.dampness;
   for (const mist of valleys) mist.material.color.setHex(route.fog);
+  if (!hdr) return;
   const studio = new T.Scene();
   studio.add(dome.clone(), range.clone());
   const disposeLights = reflectionStudio(studio, night);
@@ -4520,7 +5333,7 @@ function environment() {
   sunlight.castShadow = true;
   Object.assign(sunlight.shadow.camera, { left: -24, right: 24, bottom: -23, top: 23, near: 1, far: 115 });
   sunlight.shadow.camera.updateProjectionMatrix();
-  sunlight.shadow.mapSize.set(2048, 2048);
+  sunlight.shadow.mapSize.setScalar(touch ? 1024 : 2048);
   sunlight.shadow.bias = -13e-5;
   sunlight.shadow.normalBias = 0.014;
   scene.add(sunlight, sunlight.target);
@@ -4568,21 +5381,30 @@ function environment() {
   }
 }
 function resizeReflection(detail) {
-  reflection.setSize(Math.round(640 * detail), Math.round(360 * detail));
+  reflection?.setSize(Math.round(640 * detail), Math.round(360 * detail));
 }
 function wetRoad() {
-  reflection = new T.WebGLRenderTarget(640, 360, { type: T.HalfFloatType });
-  projection = new T.Matrix4();
-  mirror = new T.PerspectiveCamera();
-  mirror.layers.set(1);
+  if (!touch && hdr) {
+    reflection = new T.WebGLRenderTarget(640, 360, { type: T.HalfFloatType });
+    projection = new T.Matrix4();
+    mirror = new T.PerspectiveCamera();
+    mirror.layers.set(1);
+  }
   mat.asphalt.onBeforeCompile = (shader) => {
-    shader.uniforms.reflected = { value: reflection.texture };
-    shader.uniforms.reflectedVP = { value: projection };
+    if (reflection) {
+      shader.defines.PLANAR_REFLECTION = 1;
+      shader.uniforms.reflected = { value: reflection.texture };
+      shader.uniforms.reflectedVP = { value: projection };
+    }
     shader.uniforms.dampness = roadDampness;
     shader.uniforms.halfWidth = { value: ROAD };
     shader.vertexShader = "varying vec4 reflectionUV;uniform mat4 reflectedVP;attribute float streetLight;varying float vStreetLight;\n" + shader.vertexShader.replace(
       "#include <project_vertex>",
-      "#include <project_vertex>\nvStreetLight=streetLight;reflectionUV=reflectedVP*modelMatrix*vec4(transformed,1.);"
+      `#include <project_vertex>
+        vStreetLight=streetLight;
+        #ifdef PLANAR_REFLECTION
+          reflectionUV=reflectedVP*modelMatrix*vec4(transformed,1.);
+        #endif`
     );
     shader.fragmentShader = "varying vec4 reflectionUV;uniform sampler2D reflected;uniform float dampness,halfWidth;varying float vStreetLight;\n" + shader.fragmentShader.replace(
       "#include <roughnessmap_fragment>",
@@ -4607,6 +5429,7 @@ function wetRoad() {
     ).replace(
       "#include <opaque_fragment>",
       `
+  #ifdef PLANAR_REFLECTION
   vec2 coord=reflectionUV.xy/reflectionUV.w*.5+.5;
   float wet=water*water*(1.-smoothstep(14.,52.,vViewPosition.z));
   float fresnel=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
@@ -4614,6 +5437,7 @@ function wetRoad() {
     vec3 image=texture2D(reflected,coord+(normal-pavementNormal).xy*.034).rgb;
     outgoingLight=mix(outgoingLight,image,wet*(.265+.36*fresnel));
   }
+  #endif
   outgoingLight+=vStreetLight*exp(-.079*edge*edge)*diffuseColor.rgb*vec3(1.46,.867,.421);
   #include <opaque_fragment>`
     );
@@ -4653,19 +5477,19 @@ function chase(p, dt, speed, roll, ahead) {
   const { lean, load } = p.motion;
   const recovery = p.crash ? recoveryPose(p.crash).camera : 0;
   const intro = ramp(game.countdown, 0.28, 2);
-  const back = mix(3.61, 2.99, speed) + recovery * 3.35 + 0.14 * load;
+  const back2 = mix(3.61, 2.99, speed) + recovery * 3.35 + 0.14 * load;
   const offset = clamp(roll * 6.4 + 0.51 - lean * 0.32, -1.04, 1.04);
   const desired = p.x + mix(offset, p.fallSide * 1.32, recovery);
   followX = dt ? ease(followX, desired, 8.5, dt) : desired;
   followX = clamp(clamp(followX, p.x - 1.55, p.x + 1.55), -RAIL + 0.8, RAIL - 0.8);
   const height = 1.87 - speed * 0.28 + recovery * 0.85 + load * 0.12;
-  const eye = roadPoint(p.s - back, followX, height);
+  const eye = roadPoint(p.s - back2, followX, height);
   const target = roadPoint(p.s + 9, p.x * 0.83, 0.2);
   const far = roadPoint(p.s + ahead, p.x * 0.83);
   const lookX = eye.x + (far.x - eye.x) * (target.z - eye.z) / (far.z - eye.z);
   target.x += clamp(lookX - target.x, -1.5, 1.5);
   target.lerp(roadPoint(p.s - 1, p.x + p.fallSide * 0.55, 0.82), recovery);
-  const focus = eye.clone().lerp(target, back / (back + 9));
+  const focus = eye.clone().lerp(target, back2 / (back2 + 9));
   if (intro) {
     const root = p.model.root;
     if (game.countdown > 2) {
@@ -4826,7 +5650,7 @@ function mirrorPane(parent, housing, side, material) {
 }
 function cockpit(model) {
   const rig = group(model.sprung), housing = group(rig);
-  const mirrors = new T.WebGLRenderTarget(512, 144, { type: T.HalfFloatType });
+  const mirrors = new T.WebGLRenderTarget(512, 144, { type: hdr ? T.HalfFloatType : T.UnsignedByteType });
   const rear = new T.PerspectiveCamera(53, 512 / 144, 0.15, 900);
   const silver = new T.MeshBasicMaterial({ map: mirrors.texture, color: 13885933, fog: false });
   const updateDisplay = instrumentCluster(rig, housing);
@@ -4912,6 +5736,15 @@ var controls = [
     "ArrowUp/ArrowDown to select, Enter to confirm, Escape to go back",
     "W/S to select, Enter to confirm, Escape to go back"
   ]
+];
+var touchControls = [
+  ["Steer", "Hold an arrow. Slide up to lean harder or across to change direction."],
+  ["Accelerate", "Hold Gas, or tap Auto gas to keep accelerating. Tap again to coast."],
+  ["Brake / Nitro", "Hold Brake to slow down, or hold Nitro to boost on asphalt."],
+  ["Punch", "Tap to hit a nearby rider, steal a weapon, or swing it."],
+  ["Backhand / Kick", "Backhand is quick and close. Kick pushes a rival sideways."],
+  ["Camera", "Tap the camera to switch between chase and helmet views."],
+  ["Pause", "Pause to resume or quit. Online, the race continues while you coast."]
 ];
 var icons = {
   riders: "M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm10 14v-2a5 5 0 0 0-4-5m-2-11a4 4 0 0 1 0 8",
@@ -5029,16 +5862,18 @@ function screen(next, index = 0) {
   if (next === "garage" && game.state !== "garage") game.origin = game.state;
   if (next === "menu") game.endless = false;
   game.state = next;
-  keys.clear();
+  clearInput();
   game.paused = false;
   audioUpdate();
   $("pause").hidden = $("hud").hidden = true;
   $("front").hidden = $("poster").hidden = false;
+  $("front").scrollTop = 0;
   $("front").className = "layer " + (next === "menu" ? "" : "sub ") + next;
   $("panel").hidden = $("money").hidden = next === "multiplayer";
   $("multiplayer").hidden = next !== "multiplayer";
   $("logo").hidden = next !== "menu";
   $("back").hidden = next === "menu";
+  $("touchBack").hidden = !["tracks", "garage", "help"].includes(next);
   $("money").textContent = "$" + wallet.money.toLocaleString("en-US");
   $("courseName").textContent = route.name;
   $("raceLength").textContent = game.endless ? "Endless" : "5.0 km";
@@ -5085,11 +5920,13 @@ function screen(next, index = 0) {
     ]);
   } else if (next === "help") {
     heading2.textContent = "How to Play";
-    details = `<table><thead><tr><th>Action</th><th>Original</th><th>Modern</th></tr></thead><tbody>${controls.map((row2) => "<tr>" + row2.map((cell) => `<td>${cell}</td>`).join("") + "</tr>").join("")}</tbody></table>`;
+    const headers = touch ? ["Action", "Touch controls"] : ["Action", "Original", "Modern"];
+    const rows = touch ? touchControls : controls;
+    details = `<table><thead><tr>${headers.map((label) => `<th>${label}</th>`).join("")}</tr></thead><tbody>${rows.map((row2) => "<tr>" + row2.map((cell) => `<td>${cell}</td>`).join("") + "</tr>").join("")}</tbody></table>`;
     game.actions = [["Back", "back", () => screen("menu", 1)]];
   } else if (next === "garage") {
     heading2.textContent = "Bike Garage";
-    $("report").textContent = "Hold A / D to rotate the bike";
+    $("report").textContent = touch ? "Tap an upgrade to buy it" : "Hold A / D to rotate the bike";
     previewGarage();
     details = `<b>${190 + 15 * wallet.Engine} km/h</b> top speed &nbsp; / &nbsp; <b>${2 + 0.5 * wallet.Armor}s</b> remount shield &nbsp; / &nbsp; <b>${4 + wallet.Nitro}s</b> nitro`;
     game.actions = upgrades.map((k) => [
@@ -5151,8 +5988,67 @@ function launchGrid(slot, humans) {
   return { x, s: s + 4 };
 }
 
+// src/touch.js
+var auto = "auto";
+function syncPad() {
+  for (const button of $("ridePad").querySelectorAll("[data-code]")) {
+    button.classList.toggle("pressed", held(button.dataset.code));
+  }
+  $("autoGas").setAttribute("aria-pressed", String(contacts.has(auto)));
+}
+function bindTouch({ drive: drive2, pause: pause2, quit: quit2, camera: camera3, mute: mute2, back: back2 }) {
+  const pad = $("ridePad");
+  const riding = () => inGame() && !game.paused;
+  const update = (code) => {
+    syncPad();
+    if (riding()) drive2(code);
+  };
+  $("touchPause").onclick = () => pause2(true);
+  $("resumeRide").onclick = () => pause2(false);
+  $("quitRide").onclick = quit2;
+  $("touchCamera").onclick = camera3;
+  $("touchMute").onclick = $("pauseMute").onclick = mute2;
+  $("touchBack").onclick = back2;
+  $("full").hidden = !document.fullscreenEnabled;
+  $("autoGas").onclick = () => {
+    if (!riding()) return;
+    if (!contacts.delete(auto)) contacts.set(auto, "ArrowUp");
+    update();
+  };
+  pad.addEventListener("contextmenu", (e) => e.preventDefault());
+  pad.addEventListener("pointerdown", (e) => {
+    const button = e.target.closest("[data-code]");
+    if (!button || !riding() || e.button !== 0) return;
+    e.preventDefault();
+    button.setPointerCapture(e.pointerId);
+    contacts.set(e.pointerId, button.dataset.code);
+    update(button.dataset.code);
+  });
+  pad.addEventListener("pointermove", (e) => {
+    if (!contacts.has(e.pointerId)) return;
+    const group2 = e.target.closest("[data-slide]");
+    if (!group2) return;
+    const next = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-code]");
+    if (!next || !group2.contains(next) || next.dataset.code === contacts.get(e.pointerId)) return;
+    contacts.set(e.pointerId, next.dataset.code);
+    update();
+  });
+  const release = (e) => {
+    if (contacts.delete(e.pointerId)) update();
+  };
+  for (const name of ["pointerup", "pointercancel", "lostpointercapture"])
+    pad.addEventListener(name, release);
+  matchMedia("(orientation: portrait)").addEventListener("change", () => {
+    if (!riding()) return;
+    contacts.clear();
+    update();
+  });
+}
+
 // src/ui/hud.js
 var streak = $("streaks").getContext("2d");
+var boost = $(touch ? "touchBoost" : "boost");
+var weaponLabel = $(touch ? "touchPunch" : "weapon");
 function resizeHud(width, height) {
   streak.canvas.width = width;
   streak.canvas.height = height;
@@ -5174,8 +6070,10 @@ function configureHud() {
       $("riders").append(row2);
     }
   }
-  $("pauseLabel").textContent = game.online ? "Controls paused / Race continues" : "Paused - Press P to resume";
+  $("pauseLabel").textContent = game.online ? "Controls paused / Race continues" : touch ? "Paused" : "Paused - Press P to resume";
   $("resumeHint").hidden = !game.online;
+  $("resumeRide").disabled = false;
+  if (touch) syncPad();
   $("distanceUnit").textContent = game.endless ? "km ridden" : "m left";
 }
 function standings() {
@@ -5203,7 +6101,7 @@ function hud() {
     $("bend").classList.toggle("brake", braking);
     $("bend").textContent = `${bend > 0 ? "LEFT" : "RIGHT"}  /  ${braking ? "BRAKE  " : ""}${Math.floor(limit)} km/h`;
   }
-  $("boost").style.transform = `scaleX(${p.fuel / p.capacity})`;
+  boost.style.transform = `scaleX(${p.fuel / p.capacity})`;
   $("wanted").hidden = !game.cop.active || !!game.cop.crash || game.online && game.pursuit !== p;
   if (!$("wanted").hidden) {
     const gap = Math.max(0, Math.floor(p.s - game.cop.s));
@@ -5216,17 +6114,18 @@ function hud() {
   $("heat").style.transform = `scaleX(${game.cop.heat})`;
   $("flash").style.opacity = game.flash;
   const weapon = p.weapon || "Fists";
-  if ($("weapon").dataset.name !== weapon) {
-    $("weapon").dataset.name = weapon;
-    $("weapon").innerHTML = icon(weapon) + weapon;
+  if (weaponLabel.dataset.name !== weapon) {
+    weaponLabel.dataset.name = weapon;
+    weaponLabel.innerHTML = icon(weapon) + (touch && !p.weapon ? "Punch" : weapon);
   }
-  $("tips").style.opacity = game.state === "countdown" || p.crash ? 0 : clamp(10 - game.clock, 0, 1);
+  if (!touch)
+    $("tips").style.opacity = game.state === "countdown" || p.crash ? 0 : clamp(10 - game.clock, 0, 1);
   $("counter").textContent = game.state === "countdown" ? Math.ceil(game.countdown) : game.clock < 0.78 ? "GO!" : "";
   $("callout").textContent = game.messageTime > 0 ? game.message : "";
   const labels = [];
   for (const a of [...game.rivals, game.cop].sort((a2, b) => a2.s - b.s)) {
     const tag = a.tag;
-    tag.hidden = !a.model.root.visible || a.crash > 0 || a.s < p.s - 1.8 || a.s > p.s + 12 || game.countdown > 1.1;
+    tag.hidden = !a.model.root.visible || !a.model.lean.visible || a.crash > 0 || a.s < p.s - 1.8 || a.s > p.s + 12 || game.countdown > 1.1;
     if (tag.hidden) continue;
     const v = a.model.head.getWorldPosition(new V());
     v.y += 0.36;
@@ -5960,11 +6859,11 @@ function shock(gear, side) {
   return { coil, lower, upper };
 }
 function runningGear(root, lean, spec) {
-  const contacts = group(root);
+  const contacts2 = group(root);
   const gear = group(lean), sliders = group(gear), forks = group(gear), arm = group(gear);
   const wheels = [FRONT, REAR].map((z) => {
     const rear = z === REAR;
-    const contact2 = mesh(contacts, geo.plane, mat.shadow, 0, 0.012, z);
+    const contact2 = mesh(contacts2, geo.plane, mat.shadow, 0, 0.012, z);
     contact2.rotation.x = -PI / 2;
     contact2.scale.set(rear ? 0.49 : 0.38, 0.87, 1);
     const wheel = assembly(spec.kind, rear);
@@ -6032,7 +6931,7 @@ function runningGear(root, lean, spec) {
       join(coil, anchor, end2.copy(upper).applyMatrix4(sprung.matrix), 1);
     }
   }
-  return { wheels, contacts, gear, articulate };
+  return { wheels, contacts: contacts2, gear, articulate };
 }
 
 // src/render/bike-trim.js
@@ -7690,7 +8589,7 @@ function bodyPanels(body, paint, wheelbase, style) {
 function cabin(body, part, paint, style, belt) {
   const utility = style === "utility", gt = style === "gt";
   const roof = utility ? 1.691 : gt ? 1.322 : 1.438;
-  const back = utility ? 1.812 : gt ? 1.522 : 1.643;
+  const back2 = utility ? 1.812 : gt ? 1.522 : 1.643;
   const end2 = utility ? 1.429 : gt ? 0.494 : 0.83;
   const front = gt ? -0.235 : -0.422;
   shell(
@@ -7703,7 +8602,7 @@ function cabin(body, part, paint, style, belt) {
       [front + 0.049, 0.812, belt - 0.071, roof - 0.012],
       [end2 - 0.071, 0.822, belt - 0.035, roof - 0.017],
       [end2 + 0.072, 0.837, belt - 0.026, roof - 0.089],
-      [back, 0.884, belt - 0.014, belt + 0.035]
+      [back2, 0.884, belt - 0.014, belt + 0.035]
     ],
     0.324
   );
@@ -7728,7 +8627,7 @@ function cabin(body, part, paint, style, belt) {
         [k * 0.79, roof - 0.076, front - 0.062],
         [k * 0.76, roof - 0.01, front + 0.17],
         [k * 0.777, roof - 0.033, end2 - 0.04],
-        [k * 0.884, belt + 6e-3, back]
+        [k * 0.884, belt + 6e-3, back2]
       ],
       0.042
     );
@@ -7739,7 +8638,7 @@ function cabin(body, part, paint, style, belt) {
         [k * 0.881, belt - 0.037, -1.214],
         [k * 0.877, belt - 0.037, -0.456],
         [k * 0.878, belt - 5e-3, 0.727],
-        [k * 0.889, belt + 6e-3, back]
+        [k * 0.889, belt + 6e-3, back2]
       ],
       0.024
     );
@@ -8091,7 +8990,7 @@ function vehicle(i) {
   const paint = lacquer(color);
   const wheelbase = truck ? 1.81 : 1.31;
   const track2 = truck ? 0.963 : 0.895;
-  const contacts = group(root);
+  const contacts2 = group(root);
   const farWheels = group(root);
   function part(material, x, y2, z2, w, h, d) {
     const m = mesh(body, geo.box, material, x, y2, z2);
@@ -8119,7 +9018,7 @@ function vehicle(i) {
           0.23,
           geo.low
         );
-      const contact2 = mesh(contacts, geo.plane, mat.shadow, x, 0.02, z2);
+      const contact2 = mesh(contacts2, geo.plane, mat.shadow, x, 0.02, z2);
       contact2.rotation.x = -PI / 2;
       contact2.scale.set(0.72, 1.2, 1);
       tube(farWheels, mat.rubber, [x - 0.121, 0.36, z2], [x + 0.121, 0.36, z2], 0.36);
@@ -8158,7 +9057,7 @@ function vehicle(i) {
     body,
     axles,
     beams,
-    contacts,
+    contacts: contacts2,
     farWheels,
     trim,
     truck,
@@ -8232,41 +9131,42 @@ function draw(dt) {
   }
   sunlight.target.position.copy(roadPoint(s + 8));
   sunlight.position.copy(sunlight.target.position).addScaledVector(sunDirection, 56);
-  roadProbe.capture(p);
-  reflect();
+  if (roadProbe) {
+    roadProbe.capture(p);
+    reflect();
+  }
   if (firstPerson) instruments.render(p);
   else clearSightline(p);
-  const projectedSun = sunDirection.clone().add(camera.position).project(camera);
-  lens.uniforms.sunUV.value.set(
-    projectedSun.z > 1 ? -1 : projectedSun.x * 0.5 + 0.5,
-    projectedSun.y * 0.5 + 0.5
-  );
-  lens.uniforms.focalLength.value = camera.projectionMatrix.elements[5] * 0.5;
-  lens.uniforms.speedBlur.value = speedBlur;
-  lens.uniforms.tDepth.value = composer.readBuffer.depthTexture;
+  if (lens) {
+    const projectedSun = sunDirection.clone().add(camera.position).project(camera);
+    lens.uniforms.sunUV.value.set(
+      projectedSun.z > 1 ? -1 : projectedSun.x * 0.5 + 0.5,
+      projectedSun.y * 0.5 + 0.5
+    );
+    lens.uniforms.focalLength.value = camera.projectionMatrix.elements[5] * 0.5;
+    lens.uniforms.speedBlur.value = speedBlur;
+    lens.uniforms.tDepth.value = composer.readBuffer.depthTexture;
+  }
   composer.render(dt);
-  roadProbe.release();
+  roadProbe?.release();
   if (firstPerson) instruments.show(false);
   hud();
   audioUpdate();
 }
 function resize() {
-  const { width, height } = renderSize(
-    $("game").getBoundingClientRect().width,
-    devicePixelRatio,
-    nativeResolution,
-    displayLimit
-  );
+  const view = $("view").getBoundingClientRect();
+  const { width, height } = touch ? phoneSize(view, devicePixelRatio, displayLimit) : renderSize(view.width, devicePixelRatio, nativeResolution, displayLimit);
   $("resolutionLabel").textContent = nativeResolution ? "Native" : "1080p cap";
   $("resolution").setAttribute("aria-pressed", String(nativeResolution));
   const label = `${nativeResolution ? "Native" : "Performance"} / ${width} x ${height}`;
   $("resolution").title = `${label}. Press R to switch resolution.`;
   if (!renderer || !composer) return label;
+  if (touch) camera.aspect = width / height;
   renderer.setSize(width, height, false);
   composer.setSize(width, height);
   fxaa.uniforms.resolution.value.set(1 / width, 1 / height);
   resizeHud(width, height);
-  const detail = Math.min(2, Math.max(1, width / 1920));
+  const detail = touch ? 0.5 : clamp(width / 1920, 1, 2);
   resizeReflection(detail);
   instruments.resize(detail);
   if (game.paused && game.ready) draw(0);
@@ -8295,14 +9195,14 @@ function followRider(slot) {
   game.rivals = game.actors.filter((a) => a !== local && a !== game.cop);
   local.cockpit ??= cockpit(local.model);
   instruments = local.cockpit;
-  instruments.resize(clamp(renderer.domElement.width / 1920, 1, 2));
+  instruments.resize(touch ? 0.5 : clamp(renderer.domElement.width / 1920, 1, 2));
 }
 function setup(modules2, gl2) {
   const [
     three,
     { EffectComposer },
     { RenderPass },
-    { UnrealBloomPass },
+    bloom,
     { OutputPass },
     utils,
     { ShaderPass },
@@ -8316,23 +9216,25 @@ function setup(modules2, gl2) {
     maxWidth,
     Math.floor(maxHeight * 16 / 9)
   );
-  composer = new EffectComposer(renderer);
-  for (const target of [composer.readBuffer, composer.writeBuffer]) {
-    target.depthTexture = new T.DepthTexture(target.width, target.height);
-  }
+  composer = new EffectComposer(renderer, hdr ? void 0 : new T.WebGLRenderTarget(1, 1));
   composer.addPass(new RenderPass(scene, camera));
-  lens = lensPass(ShaderPass);
-  composer.addPass(lens);
-  composer.addPass(new UnrealBloomPass(new T.Vector2(1280, 720), 0.305, 0.32, 0.96));
+  if (!touch && hdr) {
+    for (const target of [composer.readBuffer, composer.writeBuffer]) {
+      target.depthTexture = new T.DepthTexture(target.width, target.height);
+    }
+    lens = lensPass(ShaderPass);
+    composer.addPass(lens);
+    composer.addPass(new bloom.UnrealBloomPass(new T.Vector2(1280, 720), 0.305, 0.32, 0.96));
+  }
   composer.addPass(new OutputPass());
   fxaa = new ShaderPass(FXAAShader);
   composer.addPass(fxaa);
   Object.assign(geo, {
     plane: new T.PlaneGeometry(),
     box: new T.BoxGeometry(),
-    ball: new T.SphereGeometry(1, 24, 16),
+    ball: new T.SphereGeometry(1, touch ? 16 : 24, touch ? 10 : 16),
     low: new T.SphereGeometry(1, 10, 7),
-    pipe: new T.CylinderGeometry(1, 1, 1, 16),
+    pipe: new T.CylinderGeometry(1, 1, 1, touch ? 10 : 16),
     ...wheelGeometries(),
     ...riderGeometries(),
     carTyre: new T.LatheGeometry(
@@ -8461,7 +9363,7 @@ function setup(modules2, gl2) {
   });
   scene.add(game.cop.model.spill);
   followRider(0);
-  roadProbe = createRoadProbe();
+  if (!touch && hdr) roadProbe = createRoadProbe();
   resize();
   game.ready = true;
 }
@@ -8482,7 +9384,7 @@ var attacks = {
 var multiplayer2;
 function activate() {
   $("focus").hidden = true;
-  if (game.state !== "multiplayer") $("view").focus({ preventScroll: true });
+  if (!touch && game.state !== "multiplayer") $("view").focus({ preventScroll: true });
   initAudio();
 }
 function toggleFullscreen() {
@@ -8490,9 +9392,37 @@ function toggleFullscreen() {
   if (!request) note("Fullscreen is not supported here");
   else request.catch(() => note("Fullscreen unavailable - try F11"));
 }
+function mute() {
+  game.muted = !game.muted;
+  const label = game.muted ? "Sound off" : "Sound on";
+  $("sound").textContent = $("touchMute").textContent = $("pauseMute").textContent = label;
+  audioUpdate();
+  note(game.muted ? "Muted" : "Sound on");
+}
+function camera2() {
+  game.helmetView = !game.helmetView;
+  note(game.helmetView ? "Helmet camera" : "Chase camera");
+}
+function driveInput(code) {
+  const strike = game.state === "racing" ? attacks[code] : void 0;
+  if (game.online) multiplayer2.controls(strike);
+  else if (strike) attack(strike);
+}
+function quit() {
+  if (game.online) return multiplayer2.quit();
+  cancelAnimationFrame(game.frameId);
+  $("notice").hidden = true;
+  screen("menu");
+}
+function back() {
+  if (game.state === "garage") screen(game.origin, game.origin === "finished" ? 1 : 2);
+  else if (game.state === "tracks") screen("menu", game.endless ? 3 : 4);
+  else screen("menu", game.state === "help" ? 1 : 0);
+}
 function pause(value) {
   if (game.online && !value && !multiplayer2.connected()) return;
-  keys.clear();
+  clearInput();
+  if (touch) syncPad();
   game.player.queued = null;
   game.player.steering = 0;
   game.paused = value;
@@ -8508,9 +9438,11 @@ function pause(value) {
   if (!value) game.last = performance.now();
 }
 function lostFocus() {
-  keys.clear();
   if (inGame()) pause(true);
-  else $("focus").hidden = false;
+  else {
+    clearInput();
+    $("focus").hidden = false;
+  }
 }
 function bindInput(changeResolution, network) {
   multiplayer2 = network;
@@ -8518,7 +9450,8 @@ function bindInput(changeResolution, network) {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) lostFocus();
   });
-  window.addEventListener("pointerdown", activate);
+  window.addEventListener(touch ? "pointerup" : "pointerdown", activate);
+  if (touch) bindTouch({ drive: driveInput, pause, quit, camera: camera2, mute, back });
   $("full").onclick = toggleFullscreen;
   $("resolution").onclick = changeResolution;
   window.addEventListener("keydown", (e) => {
@@ -8531,7 +9464,7 @@ function bindInput(changeResolution, network) {
     if (e.repeat || keys.has(code) || e.metaKey || e.ctrlKey || e.altKey) return;
     activate();
     keys.add(code);
-    if (code === "KeyR" || e.target === $("resolution") && (code === "Enter" || code === "Space")) {
+    if (!touch && (code === "KeyR" || e.target === $("resolution") && (code === "Enter" || code === "Space"))) {
       changeResolution();
       return;
     }
@@ -8540,27 +9473,14 @@ function bindInput(changeResolution, network) {
       return;
     }
     if (code === "KeyM") {
-      game.muted = !game.muted;
-      $("sound").textContent = game.muted ? "Sound off" : "Sound on";
-      audioUpdate();
-      note(game.muted ? "Muted" : "Sound on");
+      mute();
       return;
     }
     if (inGame()) {
-      if (game.paused && code === "KeyB") {
-        if (game.online) return multiplayer2.quit();
-        cancelAnimationFrame(game.frameId);
-        $("notice").hidden = true;
-        screen("menu");
-      } else if (code === "KeyP" || code === "Escape") pause(!game.paused);
-      else if (!game.paused && code === "KeyV") {
-        game.helmetView = !game.helmetView;
-        note(game.helmetView ? "Helmet camera" : "Chase camera");
-      } else if (!game.paused) {
-        const strike = game.state === "racing" ? attacks[code] : void 0;
-        if (game.online) multiplayer2.controls(strike);
-        else if (strike) attack(strike);
-      }
+      if (game.paused && code === "KeyB") quit();
+      else if (code === "KeyP" || code === "Escape") pause(!game.paused);
+      else if (!game.paused && code === "KeyV") camera2();
+      else if (!game.paused) driveInput(code);
       return;
     }
     if (game.loading) return;
@@ -8573,11 +9493,7 @@ function bindInput(changeResolution, network) {
     if (code === "ArrowDown" || code === "KeyS" || game.state === "garage" && code === "ArrowRight")
       select(game.selection + 1);
     if (code === "Enter") game.actions[game.selection][2]();
-    if (code === "Escape" && game.state !== "menu") {
-      if (game.state === "garage") screen(game.origin, game.origin === "finished" ? 1 : 2);
-      else if (game.state === "tracks") screen("menu", game.endless ? 3 : 4);
-      else screen("menu", game.state === "help" ? 1 : 0);
-    }
+    if (code === "Escape" && game.state !== "menu") back();
   });
   window.addEventListener("keyup", (e) => {
     keys.delete(e.code);
@@ -8957,10 +9873,10 @@ function brushedDeck() {
 function createGarage(model) {
   const room = new T.Scene();
   room.background = new T.Color(1119006);
-  const camera2 = new T.PerspectiveCamera(38, 16 / 9, 0.04, 26);
-  camera2.position.set(0, 1.175, 3.91);
-  camera2.lookAt(0, 0.63, 0);
-  camera2.setViewOffset(16, 9, -3.55, 0, 16, 9);
+  const camera3 = new T.PerspectiveCamera(38, 16 / 9, 0.04, 26);
+  camera3.position.set(0, 1.175, 3.91);
+  camera3.lookAt(0, 0.63, 0);
+  camera3.setViewOffset(16, 9, -3.55, 0, 16, 9);
   const stand = group(room);
   const bike2 = group(stand);
   model.articulate(new T.Object3D());
@@ -9024,9 +9940,11 @@ function createGarage(model) {
     strip.scale.set(4, 0.9, 1);
     strip.lookAt(0, 0, 0);
   }
-  const pmrem = new T.PMREMGenerator(renderer);
-  room.environment = pmrem.fromScene(studio).texture;
-  pmrem.dispose();
+  if (hdr) {
+    const pmrem = new T.PMREMGenerator(renderer);
+    room.environment = pmrem.fromScene(studio).texture;
+    pmrem.dispose();
+  }
   disposeStudio();
   room.environmentIntensity = 0.9;
   const key2 = new T.DirectionalLight(16772053, 3.23);
@@ -9044,11 +9962,14 @@ function createGarage(model) {
   let angle = -2.22;
   let manual = false;
   return (dt) => {
+    const { width, height } = renderer.domElement;
+    if (touch && camera3.aspect !== width / height)
+      camera3.setViewOffset(width, height, -width * 0.22, 0, width, height);
     const direction = +held("KeyD") - held("KeyA");
     if (direction) manual = true;
     angle += dt * (manual ? direction * 1.65 : -0.21);
     stand.rotation.y = angle;
-    renderer.render(room, camera2);
+    renderer.render(room, camera3);
   };
 }
 
@@ -9166,10 +10087,11 @@ var RoomLink = class {
 var fromFile = location.protocol === "file:";
 var status = (text) => $("roomStatus").textContent = text;
 function show(part, title) {
+  if ($(part).hidden) $("front").scrollTop = 0;
   $("roomTitle").textContent = title;
   for (const id of ["entry", "lobby", "classification"]) $(id).hidden = part !== id;
   if (part !== "classification") $("rematch").hidden = true;
-  $("exitRoom").textContent = part === "entry" ? "Back to menu" : "Leave room";
+  $("exitRoom").textContent = part === "entry" ? touch ? "Back" : "Back to menu" : "Leave room";
 }
 function row(slot, name, label, local) {
   const item = document.createElement("li");
@@ -9190,8 +10112,11 @@ function entry(code, message) {
   $("hostHint").textContent = fromFile ? "Run npm start in the game folder on one PC. Use its network address here or open the invite link." : "Create a room and share the invite, or enter a six-character code from this server.";
   $("createRoom").disabled = $("joinRoom").disabled = false;
   $("roomCode").value = code;
-  status(message || (code ? `Invited to ${code}. Press Enter to join.` : ""));
-  $("riderName").focus();
+  $("entry").classList.toggle("invited", !!code);
+  if (touch && code)
+    $("hostHint").textContent = "Tap Join room, then Ready up. Turn sideways for a wider view.";
+  status(message || (code && !touch ? `Invited to ${code}. Press Enter to join.` : ""));
+  if (!touch) $("riderName").focus();
 }
 function lobby(room, id, invite) {
   const { users, host, code, settings, phase } = room;
@@ -9216,7 +10141,8 @@ function lobby(room, id, invite) {
     })
   );
   const bots = `${settings.bots} ${settings.bots === 1 ? "bot" : "bots"}`;
-  $("gridSize").textContent = `${users.length} of ${MAX_PLAYERS} riders  /  ${bots}  /  ${users.length + settings.bots} on grid`;
+  const occupancy = `${users.length} of ${MAX_PLAYERS} riders  /  ${bots}`;
+  $("gridSize").textContent = touch ? occupancy : `${occupancy}  /  ${users.length + settings.bots} on grid`;
   $("roomTrack").value = settings.track;
   $("roomLevel").value = settings.difficulty;
   $("roomBots").value = settings.bots;
@@ -9229,10 +10155,11 @@ function lobby(room, id, invite) {
   if (loading) hint = "The countdown starts once everyone has loaded.";
   else if (users.length < 2) hint = "Share the invite. You need one more human rider to race.";
   else if (isHost)
-    hint = allReady ? "All riders ready. Press Enter to start." : "Waiting for riders to ready up.";
+    hint = allReady ? touch ? "All riders ready. Start the race." : "All riders ready. Press Enter to start." : "Waiting for riders to ready up.";
   else
     hint = me.ready ? "Waiting for the host to start." : "Ready up to race. The host sets the course and bots.";
   status(room.notice || hint);
+  if (touch) return;
   if (entering) (isHost ? $("copyInvite") : action).focus();
   else if (allReady && isHost && !loading && !document.activeElement.matches("select, input")) action.focus();
 }
@@ -9254,24 +10181,25 @@ function results(room, id, board) {
   const wasHidden = rematch.hidden;
   rematch.hidden = !final || room.host !== id;
   rematch.disabled = false;
-  if (wasHidden && !rematch.hidden) rematch.focus();
+  if (!touch && wasHidden && !rematch.hidden) rematch.focus();
   status(
     !final ? `Race still live. Up to ${remaining}s remaining.` : room.host === id ? "Return to the same room to set up another race." : "Waiting for the host to return to the lobby."
   );
 }
 async function copyInvite() {
   const field = $("invite");
+  const manual = touch ? "Touch and hold the invite link to copy it." : "Link selected. Press Ctrl+C or Cmd+C to copy.";
   field.select();
   try {
     if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(field.value);
     else if (!document.execCommand?.("copy")) {
-      status("Link selected. Press Ctrl+C or Cmd+C to copy.");
+      status(manual);
       return;
     }
     status("Invite copied. Send it to riders who can reach this server.");
   } catch (error) {
     if (!(error instanceof DOMException)) throw error;
-    status("Link selected. Press Ctrl+C or Cmd+C to copy.");
+    status(manual);
   }
 }
 function key(e) {
@@ -9300,12 +10228,17 @@ function key(e) {
   return true;
 }
 function bindRoom({ connect, send, action, exit }) {
+  if (touch) {
+    $("roomCode").placeholder = "Code";
+    $("copyInvite").textContent = "Copy link";
+  }
   function enter(type) {
     const origin = fromFile ? hostAddress($("serverAddress").value) : location.origin;
     const code = $("roomCode").value.trim().toUpperCase();
     if (!origin) return status("Enter the host address, for example http://192.168.1.8:8787.");
     if (type === "join" && !CODE_PATTERN.test(code))
       return status("Enter the six-character code shown in the host lobby.");
+    if (touch && document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
     $("createRoom").disabled = $("joinRoom").disabled = true;
     $("exitRoom").textContent = "Cancel";
     status("Connecting to the race server...");
@@ -9521,7 +10454,7 @@ function createMultiplayer(loadRenderer2, beginRace2) {
         leave();
         screen("multiplayer");
         ui.entry("");
-      } else quit();
+      } else quit2();
     }
   });
   function open() {
@@ -9546,7 +10479,7 @@ function createMultiplayer(loadRenderer2, beginRace2) {
     room = null;
     reset();
   }
-  function quit() {
+  function quit2() {
     leave();
     screen("menu", 5);
   }
@@ -9561,6 +10494,7 @@ function createMultiplayer(loadRenderer2, beginRace2) {
       pause(true);
       $("pauseLabel").textContent = "Reconnecting / Race continues";
       $("resumeHint").hidden = true;
+      $("resumeRide").disabled = true;
     } else {
       $("gridAction").disabled = $("setup").disabled = $("rematch").disabled = true;
       ui.status("Connection lost. Reconnecting to your room...");
@@ -9590,6 +10524,7 @@ function createMultiplayer(loadRenderer2, beginRace2) {
       if (game.paused) {
         $("pauseLabel").textContent = "Reconnected / Race continues";
         $("resumeHint").hidden = false;
+        $("resumeRide").disabled = false;
       }
     } else if (data.type === "room") {
       room = data;
@@ -9609,7 +10544,7 @@ function createMultiplayer(loadRenderer2, beginRace2) {
     } else if (data.type === "frame" && ride) {
       ride.receive(data);
       if (!inGame()) {
-        keys.clear();
+        clearInput();
         ride.update(performance.now(), 0);
         beginRace2();
       }
@@ -9631,11 +10566,11 @@ function createMultiplayer(loadRenderer2, beginRace2) {
       open();
   });
   window.addEventListener("pagehide", () => {
-    if (game.state === "multiplayer" || game.online) quit();
+    if (game.state === "multiplayer" || game.online) quit2();
   });
   return {
     open,
-    quit,
+    quit: quit2,
     key: ui.key,
     connected: () => link.joined,
     controls: (strike) => ride?.controls(strike),
@@ -9646,6 +10581,10 @@ function createMultiplayer(loadRenderer2, beginRace2) {
 // src/main.js
 function frame(now) {
   if (!inGame()) return;
+  if (touch && now - game.last < 32) {
+    game.frameId = requestAnimationFrame(frame);
+    return;
+  }
   const dt = Math.max(0, Math.min(0.1, (now - game.last) / 1e3));
   game.last = now;
   if (!game.paused) {
@@ -9723,6 +10662,7 @@ function beginRace() {
   game.frameId = requestAnimationFrame(frame);
 }
 Object.assign(game, { sound, emit });
+document.documentElement.classList.toggle("touch", touch);
 poster();
 lettering();
 resize();
@@ -9734,7 +10674,7 @@ bindInput(() => {
 }, multiplayer3);
 var gl = $("view").getContext("webgl2", {
   alpha: false,
-  antialias: true,
+  antialias: !touch,
   powerPreference: "high-performance"
 });
 if (!gl) fail("WebGL 2 is unavailable. Enable hardware acceleration in Chrome, Edge or Firefox and reload.");
@@ -9747,7 +10687,7 @@ var modules = gl && Promise.all([
   import("three"),
   import("three/addons/postprocessing/EffectComposer.js"),
   import("three/addons/postprocessing/RenderPass.js"),
-  import("three/addons/postprocessing/UnrealBloomPass.js"),
+  touch ? null : import("three/addons/postprocessing/UnrealBloomPass.js"),
   import("three/addons/postprocessing/OutputPass.js"),
   import("three/addons/utils/BufferGeometryUtils.js"),
   import("three/addons/postprocessing/ShaderPass.js"),

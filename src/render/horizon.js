@@ -1,11 +1,12 @@
 import { T, mat } from './device.js';
+import { touch } from '../state.js';
 import { PI, sin, cos, abs, randomSource, mix } from '../config.js';
 import { mesh, group } from './geometry.js';
 import { fractal, pixels } from './textures.js';
 
 // Two closed height fields surround the track so the same ridges appear in the mirrors.
 function ridge(foothills, sample) {
-  const columns = 1536,
+  const columns = touch ? 768 : 1536,
     rows = foothills ? 10 : 23;
   const positions = [],
     uv = [],
@@ -43,7 +44,7 @@ function ridge(foothills, sample) {
 
 export function createHorizon(sky, sunDirection) {
   const range = group(sky);
-  const n = 512;
+  const n = touch ? 256 : 512;
   const field = fractal(n, randomSource(385), 0.59);
   const cloudMap = pixels(n, (i) => [128 + field[i] * 151, 0, 0]);
   function sample(u, v) {

@@ -1,0 +1,719 @@
+/* Coarse pointers only. Keep the keyboard layout unchanged on narrow desktop windows. */
+html:not(.touch) .touchOnly,
+.touch #front footer,
+.touch #resolution,
+.touch #front.multiplayer > header,
+.touch #pause .keyboardOnly,
+.touch .keyboardOnly,
+.touch #tips,
+.touch #bars,
+.touch #weapon {
+  display: none;
+}
+.touch body {
+  height: 100dvh;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  -webkit-user-select: none;
+}
+.touch #game {
+  --top: max(6px, env(safe-area-inset-top));
+  --bottom: max(12px, env(safe-area-inset-bottom));
+  --left: max(2.5vw, env(safe-area-inset-left));
+  --right: max(2.5vw, env(safe-area-inset-right));
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  background: #100e18;
+}
+.touch #view,
+.touch #names,
+.touch #streaks {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  height: 100%;
+}
+.touch button {
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch button:active:enabled {
+  filter: brightness(1.3);
+}
+.touch #poster {
+  object-fit: cover;
+  object-position: 74% center;
+}
+.touch #front {
+  padding: var(--top) calc(var(--right) + 8px) var(--bottom) calc(var(--left) + 8px);
+  justify-content: flex-start;
+  overflow: auto;
+  overscroll-behavior: contain;
+  gap: 8px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+.touch #front header {
+  flex: none;
+  height: auto;
+  gap: 8px;
+}
+.touch .badge {
+  font-size: 12px;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.touch #money {
+  font-size: 16px;
+}
+.touch #full,
+.touch #touchBack,
+.touch #touchMute {
+  background: #100e18cd;
+  font-size: 12px;
+  letter-spacing: 0.035em;
+  border: 1px solid #fff4dc70;
+  transform: skew(-6deg);
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.touch #touchBack svg {
+  width: 20px;
+  height: 20px;
+}
+.touch #panel,
+.touch #multiplayer,
+.touch #multiplayer:has(#entry:not([hidden])) {
+  position: relative;
+  inset: auto;
+  transform: none;
+  flex: none;
+  margin: auto 0;
+  width: min(100%, 460px);
+}
+.touch #logo {
+  width: min(85%, 54dvh);
+  margin: 0 0 10px -6px;
+}
+.touch #front #options {
+  width: 100%;
+  gap: 7px 12px;
+  margin: 0;
+}
+.touch #front.menu #options,
+.touch #front.tracks #options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.touch #front.tracks .option {
+  font-size: 14px;
+}
+.touch #front.garage #options {
+  grid-template-columns: 1fr 1fr;
+}
+.touch .garage .option:nth-child(-n + 3) {
+  grid-column: span 2;
+}
+.touch .menu .option:last-child {
+  grid-area: 1 / 2;
+}
+.touch .menu .option small,
+.touch .option.active:after,
+.touch .classPicker kbd,
+.touch #preview {
+  display: none;
+}
+.touch #front .option {
+  height: auto;
+  justify-content: flex-start;
+  transform: skew(-8deg);
+  gap: 9px;
+  padding: 7px 12px;
+  font-size: clamp(14px, 2.3vw, 17px);
+  background-color: #100e18ab;
+}
+.touch .option svg {
+  width: 18px;
+  height: 18px;
+}
+.touch #front .option.active {
+  background: var(--hot);
+}
+.touch #front h1,
+.touch .roomHeader h2 {
+  font-size: clamp(24px, 4.4vw, 36px);
+  letter-spacing: -0.04em;
+}
+.touch #front #details,
+.touch #front #report,
+.touch .price {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.touch #details:not(:empty) {
+  margin: 10px 0;
+}
+.touch #details strong {
+  font-size: 22px;
+}
+.touch .classPicker {
+  gap: 12px;
+}
+.touch .classPicker b {
+  width: 70px;
+}
+.touch .classPicker button {
+  font-size: 19px;
+}
+.touch #front.help #panel {
+  width: min(100%, 660px);
+}
+.touch #front.garage #panel {
+  width: min(100%, 350px);
+}
+.touch #front.garage .option {
+  font-size: 14px;
+}
+.touch .levels i {
+  width: 10px;
+  height: 9px;
+}
+.touch table {
+  font-size: 15px;
+}
+.touch td,
+.touch th {
+  padding: 7px;
+}
+.touch td:first-child {
+  width: 30%;
+}
+
+/* Room entry, lobby and classification */
+.touch #multiplayer {
+  width: min(100%, 960px);
+  margin-inline: auto;
+}
+.touch #front.multiplayer {
+  background: linear-gradient(100deg, #0a0812e8, #110c1d70);
+}
+.touch #multiplayer .roomHeader {
+  gap: 8px;
+}
+.touch .pit,
+.touch #lobby {
+  margin-top: 8px;
+}
+.touch .pit {
+  min-width: 0;
+  padding: 12px 16px;
+  border-top-width: 2px;
+}
+.touch .pitLabel {
+  font-size: 12px;
+  line-height: 1.35;
+}
+.touch #multiplayer button,
+.touch #multiplayer #joinRoom {
+  height: auto;
+  min-height: 44px;
+  font-size: 13px;
+  padding: 6px 12px;
+}
+.touch #multiplayer button.primary,
+.touch #multiplayer .invited #joinRoom {
+  color: var(--dark);
+  background: var(--hot);
+  font-size: 16px;
+  margin-top: 10px;
+  transform: skew(-6deg);
+}
+.touch #multiplayer .invited #joinRoom {
+  margin: 0;
+}
+.touch #entry {
+  display: flex;
+  flex-direction: column;
+}
+.touch #multiplayer .invited #createRoom {
+  order: 1;
+  font-size: 13px;
+  background: none;
+  color: var(--paper);
+  border-color: #fff6df78;
+  transform: none;
+}
+.touch #multiplayer label,
+.touch .joinLine {
+  gap: 10px;
+  margin-top: 8px;
+}
+.touch #multiplayer input,
+.touch #multiplayer select {
+  -webkit-user-select: text;
+  height: 44px;
+  width: 64%;
+  font-size: 16px;
+  padding: 0 10px;
+  color-scheme: dark;
+}
+.touch #multiplayer p,
+.touch #roomStatus {
+  font-size: 15px;
+  margin-top: 10px;
+}
+.touch #roomStatus:empty {
+  display: none;
+}
+.touch #lobby {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.touch #lobby fieldset {
+  min-width: 0;
+}
+.touch #setup:disabled select {
+  appearance: none;
+  height: 30px;
+  background: none;
+  border: none;
+  text-align: right;
+  padding: 0;
+  -webkit-text-fill-color: var(--paper);
+}
+.touch #code {
+  font-size: clamp(17px, 2.7vw, 24px);
+  letter-spacing: 0.06em;
+}
+.touch #multiplayer #invite {
+  font-size: 16px;
+  margin-top: 5px;
+  text-overflow: ellipsis;
+}
+.touch #multiplayer li,
+.touch #multiplayer #scores li {
+  font-size: 14px;
+  height: 32px;
+  gap: 7px;
+}
+.touch #multiplayer li small {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.touch #multiplayer #rematch {
+  width: 100%;
+}
+
+/* Two independent thumb zones. Keep the centre of the road clear. */
+.touch #ridePad {
+  --gap: clamp(5px, 0.9vw, 10px);
+  --key: clamp(46px, 13dvh, 62px);
+  --pedal: clamp(54px, 16dvh, 82px);
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.touch #ridePad button {
+  padding: 0;
+  gap: 4px;
+  background: #100f1bce;
+  border: 1px solid #fff3dc96;
+  border-radius: 12px 4px;
+  font-size: clamp(10px, 1.3vw, 13px);
+  font-weight: 900;
+  letter-spacing: 0.025em;
+  touch-action: none;
+}
+.touch #ridePad svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.5;
+}
+.touch #touchPause,
+.touch #touchCamera {
+  position: absolute;
+  top: var(--top);
+}
+.touch #touchPause,
+.touch #steering {
+  left: var(--left);
+}
+.touch #touchCamera,
+.touch #actions {
+  right: var(--right);
+}
+.touch #steering,
+.touch #actions {
+  position: absolute;
+  bottom: var(--bottom);
+  display: grid;
+  gap: var(--gap);
+}
+.touch #steering {
+  width: clamp(124px, 19vw, 190px);
+}
+.touch #actions {
+  width: clamp(199px, 26vw, 262px);
+}
+.touch #steering > div,
+.touch #actions > div {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--gap);
+}
+.touch #actions > div {
+  grid-template-columns: 1.14fr 0.86fr 1fr;
+  height: var(--key);
+}
+.touch #steering > div {
+  grid-template-rows: var(--key) var(--pedal);
+}
+.touch #actions [data-slide] {
+  height: var(--pedal);
+}
+.touch #actions button {
+  flex-direction: column;
+}
+.touch #steering [data-code^='Arrow'] svg {
+  width: 32px;
+  height: 32px;
+  stroke-width: 3.5;
+}
+.touch #ridePad #autoGas {
+  letter-spacing: 0.06em;
+  font-size: 11px;
+  gap: 8px;
+}
+.touch #autoGas::after {
+  content: 'Off';
+  color: #ffb499;
+}
+.touch #autoGas[aria-pressed='true']::after {
+  content: 'On';
+  color: inherit;
+}
+.touch #actions [data-slide] button {
+  font-size: clamp(13px, 1.8vw, 18px);
+  font-style: italic;
+}
+.touch #ridePad #gas:not(.pressed) {
+  background: var(--hot);
+  color: var(--dark);
+}
+.touch #ridePad #brake:not(.pressed) {
+  color: #ffb499;
+}
+.touch #ridePad #nitro:not(.pressed) {
+  color: #83eeff;
+}
+.touch #nitro .meter {
+  width: 70%;
+  height: 5px;
+  margin: 0;
+}
+.touch #touchBoost {
+  background: #56dcff;
+}
+.touch #ridePad button:is(.pressed, [aria-pressed='true']) {
+  color: var(--dark);
+  border-color: var(--paper);
+  background: var(--paper);
+}
+.touch #ridePad #autoGas[aria-pressed='true'] {
+  background: #83eeff;
+}
+
+/* Instruments */
+.touch #instruments {
+  height: 82px;
+  padding: var(--top) calc(var(--right) + 54px) 0 calc(var(--left) + 54px);
+}
+.touch .gauge {
+  font-size: 11px;
+  line-height: 1.1;
+}
+.touch .gauge small {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+.touch .gauge strong {
+  font-size: clamp(21px, 3.7vw, 31px);
+}
+.touch .gauge:last-child {
+  text-align: right;
+}
+.touch #bend,
+.touch #wanted {
+  top: calc(var(--top) + 51px);
+  font-size: 11px;
+  padding: 5px 8px;
+}
+.touch #bend {
+  left: var(--left);
+}
+.touch #wanted {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  max-width: 40%;
+}
+.touch #wanted .meter {
+  width: 100%;
+  margin: 0;
+  height: 4px;
+}
+.touch #onlineClock,
+.touch #riders {
+  right: var(--right);
+  top: calc(var(--top) + 50px);
+  font-size: 10px;
+}
+.touch #riders {
+  top: calc(var(--top) + 72px);
+  gap: 2px;
+}
+.touch #riders > div,
+.touch #onlineClock {
+  padding: 4px 6px;
+  line-height: 1.1;
+}
+.touch #riders > div {
+  width: clamp(128px, 22vw, 196px);
+  gap: 6px;
+}
+.touch #riders .local {
+  display: none;
+}
+.touch #riders > div::after {
+  width: 3px;
+}
+.touch .name {
+  font-size: clamp(10px, 1.4vw, 13px);
+  padding: 2px 5px;
+}
+.touch #counter {
+  font-size: clamp(44px, 14dvh, 96px);
+  top: calc(50% - min(12vw, 21dvh));
+}
+.touch #callout {
+  font-size: clamp(13px, 2.2vw, 19px);
+  top: calc(50% - min(9vw, 15dvh));
+  max-width: 45%;
+  text-wrap: balance;
+}
+.touch #pause,
+.touch #problem {
+  display: grid;
+  align-content: center;
+  inset: 0;
+  transform: none;
+  padding: 16px;
+  font-size: 22px;
+  background: #0a0812e0;
+}
+.touch #pause small {
+  font-size: 15px;
+}
+.touch #pauseActions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  gap: 10px;
+}
+.touch #pauseActions button {
+  font-size: 14px;
+  background: #211e28;
+  border: 1px solid #fff4dc70;
+  transform: skew(-8deg);
+  padding: 6px 16px;
+}
+.touch #pauseActions #resumeRide {
+  color: var(--dark);
+  background: var(--hot);
+}
+.touch #resumeRide:disabled {
+  opacity: 0.5;
+}
+.touch #notice {
+  font-size: 14px;
+  padding: 6px 12px;
+  pointer-events: none;
+}
+.touch #game #hud:not([hidden]) ~ #notice {
+  inset: auto auto var(--bottom) 50%;
+  transform: translateX(-50%);
+  max-width: 30%;
+}
+
+@media (max-height: 420px), (max-height: 620px) and (orientation: portrait) {
+  .touch .pit {
+    padding: 7px 10px;
+  }
+  .touch #multiplayer label,
+  .touch #multiplayer button.primary,
+  .touch #roomStatus {
+    margin-top: 4px;
+  }
+  .touch #lobby p {
+    display: none;
+  }
+  .touch #multiplayer li,
+  .touch #multiplayer #scores li {
+    height: 26px;
+  }
+  .touch #roomStatus {
+    font-size: 13px;
+  }
+}
+@media (max-height: 340px) and (orientation: landscape) {
+  .touch #front.menu header {
+    position: absolute;
+    z-index: 1;
+    top: var(--top);
+    right: calc(var(--right) + 6px);
+  }
+  .touch .menu .badge,
+  .touch .menu #money {
+    display: none;
+  }
+  .touch #lobby fieldset {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 38%;
+    gap: 6px;
+  }
+  .touch #multiplayer #gridSize {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .touch #lobby .pit {
+    padding-block: 4px;
+  }
+  .touch #multiplayer #seats li {
+    height: 21px;
+  }
+  .touch #multiplayer #seats {
+    margin-top: 2px;
+  }
+  .touch #multiplayer #setup label:first-child {
+    grid-column: span 2;
+  }
+  .touch #multiplayer #setup label:not(:first-child) {
+    flex-direction: column;
+    align-items: stretch;
+    font-size: 11px;
+    gap: 3px;
+    margin: 0;
+  }
+  .touch #setup label:not(:first-child) select {
+    width: 100%;
+    text-align: left;
+  }
+}
+@media (max-width: 670px) {
+  .touch #front header .badge,
+  .touch #front:not(.garage) #money {
+    display: none;
+  }
+  .touch #front header .row {
+    margin-left: auto;
+  }
+  .touch #multiplayer .roomHeader button {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+}
+@media (max-width: 529px) {
+  .touch #lobby {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .touch #scores {
+    columns: 1;
+  }
+  .touch #front.menu #panel {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .touch #front.menu #options,
+  .touch #front.tracks #options {
+    grid-template-columns: 1fr;
+  }
+  .touch .menu .option:last-child {
+    grid-area: 2 / 1;
+  }
+  .touch #front.menu {
+    background: linear-gradient(#100e1855 5%, transparent 33%, #100e18be 85%);
+  }
+  .touch #front .option {
+    font-size: 16px;
+  }
+}
+@media (orientation: portrait) {
+  .touch #game {
+    --bottom: max(4dvh, env(safe-area-inset-bottom));
+  }
+  .touch #ridePad {
+    --key: 52px;
+    --pedal: 66px;
+  }
+  .touch #view,
+  .touch #names,
+  .touch #streaks {
+    bottom: 78px;
+    height: clamp(56.25vw, 100% - 300px, 100vw);
+  }
+  .touch #steering {
+    width: min(36vw, 188px);
+  }
+  .touch #actions {
+    width: min(56vw, 274px);
+  }
+  .touch #counter,
+  .touch #callout {
+    top: calc(50% - min(28vw, 19dvh));
+  }
+  .touch #wanted {
+    top: calc(var(--top) + 95px);
+    left: var(--left);
+    transform: none;
+  }
+  .touch #game #hud:not([hidden]) ~ #notice {
+    bottom: calc(var(--bottom) + 135px);
+    max-width: 50%;
+  }
+}
+@media (max-width: 450px) {
+  .touch #distanceUnit,
+  .touch #speed {
+    display: block;
+  }
+  .touch .gauge {
+    font-size: 10px;
+    letter-spacing: 0.035em;
+  }
+  .touch .gauge small {
+    font-size: 9px;
+  }
+  .touch #onlineClock {
+    top: calc(var(--top) + 56px);
+  }
+  .touch #riders {
+    top: calc(var(--top) + 78px);
+  }
+  .touch #steering [aria-label^='Lean'] svg {
+    width: 16px;
+  }
+  .touch #ridePad [data-code='KeyK'] {
+    letter-spacing: 0;
+  }
+  .touch #multiplayer #joinRoom {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+}

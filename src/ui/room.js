@@ -1,4 +1,5 @@
 import { $, formatTime } from './dom.js';
+import { touch } from '../state.js';
 import { roster, PLAYER_COLOR } from '../config.js';
 import { tracks, difficulties } from '../tracks.js';
 import { MAX_BOTS, MAX_PLAYERS, STATUS, CODE_PATTERN } from '../network/protocol.js';
@@ -8,10 +9,11 @@ const fromFile = location.protocol === 'file:';
 const status = (text) => ($('roomStatus').textContent = text);
 
 function show(part, title) {
+  if ($(part).hidden) $('front').scrollTop = 0;
   $('roomTitle').textContent = title;
   for (const id of ['entry', 'lobby', 'classification']) $(id).hidden = part !== id;
   if (part !== 'classification') $('rematch').hidden = true;
-  $('exitRoom').textContent = part === 'entry' ? 'Back to menu' : 'Leave room';
+  $('exitRoom').textContent = part === 'entry' ? (touch ? 'Back' : 'Back to menu') : 'Leave room';
 }
 
 function row(slot, name, label, local) {
@@ -37,8 +39,11 @@ function entry(code, message) {
     : 'Create a room and share the invite, or enter a six-character code from this server.';
   $('createRoom').disabled = $('joinRoom').disabled = false;
   $('roomCode').value = code;
-  status(message || (code ? `Invited to ${code}. Press Enter to join.` : ''));
-  $('riderName').focus();
+  $('entry').classList.toggle('invited', !!code);
+  if (touch && code)
+    $('hostHint').textContent = 'Tap Join room, then Ready up. Turn sideways for a wider view.';
+  status(message || (code && !touch ? `Invited to ${code}. Press Enter to join.` : ''));
+  if (!touch) $('riderName').focus();
 }
 
 function lobby(room, id, invite) {
@@ -64,8 +69,8 @@ function lobby(room, id, invite) {
     })
   );
   const bots = `${settings.bots} ${settings.bots === 1 ? 'bot' : 'bots'}`;
-  $('gridSize').textContent =
-    `${users.length} of ${MAX_PLAYERS} riders  /  ${bots}  /  ${users.length + settings.bots} on grid`;
+  const occupancy = `${users.length} of ${MAX_PLAYERS} riders  /  ${bots}`;
+  $('gridSize').textContent = touch ? occupancy : `${occupancy}  /  ${users.length + settings.bots} on grid`;
   $('roomTrack').value = settings.track;
   $('roomLevel').value = settings.difficulty;
   $('roomBots').value = settings.bots;
@@ -84,12 +89,17 @@ function lobby(room, id, invite) {
   if (loading) hint = 'The countdown starts once everyone has loaded.';
   else if (users.length < 2) hint = 'Share the invite. You need one more human rider to race.';
   else if (isHost)
-    hint = allReady ? 'All riders ready. Press Enter to start.' : 'Waiting for riders to ready up.';
+    hint = allReady
+      ? touch
+        ? 'All riders ready. Start the race.'
+        : 'All riders ready. Press Enter to start.'
+      : 'Waiting for riders to ready up.';
   else
     hint = me.ready
       ? 'Waiting for the host to start.'
       : 'Ready up to race. The host sets the course and bots.';
   status(room.notice || hint);
+  if (touch) return;
   if (entering) (isHost ? $('copyInvite') : action).focus();
   else if (allReady && isHost && !loading && !document.activeElement.matches('select, input')) action.focus();
 }
@@ -116,7 +126,7 @@ function results(room, id, board) {
   const wasHidden = rematch.hidden;
   rematch.hidden = !final || room.host !== id;
   rematch.disabled = false;
-  if (wasHidden && !rematch.hidden) rematch.focus();
+  if (!touch && wasHidden && !rematch.hidden) rematch.focus();
   status(
     !final
       ? `Race still live. Up to ${remaining}s remaining.`
@@ -128,17 +138,20 @@ function results(room, id, board) {
 
 async function copyInvite() {
   const field = $('invite');
+  const manual = touch
+    ? 'Touch and hold the invite link to copy it.'
+    : 'Link selected. Press Ctrl+C or Cmd+C to copy.';
   field.select();
   try {
     if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(field.value);
     else if (!document.execCommand?.('copy')) {
-      status('Link selected. Press Ctrl+C or Cmd+C to copy.');
+      status(manual);
       return;
     }
     status('Invite copied. Send it to riders who can reach this server.');
   } catch (error) {
     if (!(error instanceof DOMException)) throw error;
-    status('Link selected. Press Ctrl+C or Cmd+C to copy.');
+    status(manual);
   }
 }
 
@@ -172,12 +185,17 @@ function key(e) {
 }
 
 export function bindRoom({ connect, send, action, exit }) {
+  if (touch) {
+    $('roomCode').placeholder = 'Code';
+    $('copyInvite').textContent = 'Copy link';
+  }
   function enter(type) {
     const origin = fromFile ? hostAddress($('serverAddress').value) : location.origin;
     const code = $('roomCode').value.trim().toUpperCase();
     if (!origin) return status('Enter the host address, for example http://192.168.1.8:8787.');
     if (type === 'join' && !CODE_PATTERN.test(code))
       return status('Enter the six-character code shown in the host lobby.');
+    if (touch && document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
     $('createRoom').disabled = $('joinRoom').disabled = true;
     $('exitRoom').textContent = 'Cancel';
     status('Connecting to the race server...');

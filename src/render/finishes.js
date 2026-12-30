@@ -1,4 +1,5 @@
 import { T, mat, geo } from './device.js';
+import { touch } from '../state.js';
 import { canvasMap, fractal, pixels } from './textures.js';
 import { mesh, standard } from './geometry.js';
 import { randomSource, PI } from '../config.js';
@@ -199,7 +200,11 @@ export function vehicleFinishes() {
 }
 
 export function graphic(draw, size = 512) {
-  const map = canvasMap(size, draw);
+  const resolution = touch ? Math.min(size, 256) : size;
+  const map = canvasMap(resolution, (c) => {
+    c.scale(resolution / size, resolution / size);
+    draw(c, size);
+  });
   map.wrapS = map.wrapT = T.ClampToEdgeWrapping;
   return map;
 }

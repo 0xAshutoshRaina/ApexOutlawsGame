@@ -1,4 +1,5 @@
 import { V, T, geo, mat, mergeGeometries } from './device.js';
+import { touch } from '../state.js';
 import { center, hill, roadFrame } from '../tracks.js';
 import { clamp, cos, PI, mix, sin, VERGE } from '../config.js';
 
@@ -79,6 +80,8 @@ function bake(parent) {
 
 // Stations: depth, half-width, sill, crown, optional lateral centre and outward cant.
 function shellGeometry(stations, roundness = 0.62, sides = 36) {
+  // Keep a vertex at each quarter turn so the reduced rings preserve the panel silhouette.
+  if (touch && sides > 12) sides = Math.max(12, Math.round(sides / 8) * 4);
   const positions = [],
     uv = [],
     indices = [];
@@ -157,7 +160,8 @@ export function sidePanel(parent, material, side, stations, roundness = 0.42) {
 }
 function piping(parent, material, points, radius) {
   const path = new T.CatmullRomCurve3(points.map((v) => new V(...v)));
-  return mesh(parent, new T.TubeGeometry(path, points.length * 3, radius, 7, false), material);
+  const segments = points.length * (touch ? 2 : 3);
+  return mesh(parent, new T.TubeGeometry(path, segments, radius, touch ? 5 : 7, false), material);
 }
 
 export {

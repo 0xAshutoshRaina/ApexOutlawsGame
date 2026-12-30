@@ -1,6 +1,7 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { game, keys, inGame } from '../src/state.js';
+import { game, keys, inGame, contacts, clearInput } from '../src/state.js';
+import { GAS, BRAKE, LEFT, LEAN_LEFT, NITRO, readControls } from '../src/race/controls.js';
 import {
   chooseTrack,
   tracks,
@@ -22,11 +23,11 @@ import { stepMotion } from '../src/race/motion.js';
 import { riderPose } from '../src/race/rider-pose.js';
 import { wallet } from '../src/storage.js';
 import { roster, FINISH, ROAD, RAIL } from '../src/config.js';
-import { renderSize } from '../src/render/device.js';
+import { phoneSize, renderSize } from '../src/render/device.js';
 import { TILE_LENGTH, waterSampler } from '../src/render/water.js';
 
 beforeEach(() => {
-  keys.clear();
+  clearInput();
   game.endless = false;
   wallet.Armor = 0;
   chooseTrack(0);
@@ -45,6 +46,34 @@ test('native resolution follows a desktop viewport and respects DPR and GPU limi
   assert.deepEqual(renderSize(1920, 3, true, 8192), { width: 3840, height: 2160 });
   assert.deepEqual(renderSize(1440, 1.5, true, 2048), { width: 2048, height: 1152 });
   assert.deepEqual(renderSize(1280, 1, false, 8192), { width: 1280, height: 720 });
+});
+
+test('phone rendering preserves the road viewport aspect within pixel, height and GPU budgets', () => {
+  assert.deepEqual(phoneSize({ width: 844, height: 390 }, 3, 4096), { width: 960, height: 444 });
+  assert.deepEqual(phoneSize({ width: 320, height: 268 }, 3, 4096), { width: 480, height: 402 });
+  assert.deepEqual(phoneSize({ width: 1024, height: 768 }, 2, 4096), { width: 720, height: 540 });
+  assert.deepEqual(phoneSize({ width: 840, height: 420 }, 2, 768), { width: 768, height: 384 });
+});
+
+test('independent fingers steer, slide to lean and release without lifting another throttle source', () => {
+  contacts.set(1, 'ArrowUp');
+  contacts.set(2, 'ArrowLeft');
+  contacts.set(3, 'KeyN');
+  assert.equal(readControls(), GAS | LEFT | NITRO);
+  for (let i = 0; i < 24; i++) drive(1 / 90);
+  assert.ok(game.player.x < 0 && game.player.speed > 0 && game.player.nitro);
+  contacts.set(2, 'Home');
+  contacts.delete(3);
+  keys.add('KeyW');
+  contacts.delete(1);
+  assert.equal(readControls(), GAS | LEAN_LEFT);
+  contacts.set(4, 'ArrowDown');
+  assert.equal(readControls(), GAS | LEAN_LEFT | BRAKE);
+  const before = game.player.speed;
+  drive(1 / 90);
+  assert.ok(game.player.speed < before);
+  clearInput();
+  assert.equal(readControls(), 0);
 });
 
 test('tire spray samples the visible side of the wet mask and never the shoulder', () => {

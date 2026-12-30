@@ -1,10 +1,10 @@
 # Apex Outlaws
 
-A 3D motorcycle combat racer for desktop browsers, inspired by the classic **Road Rash** series.
+A 3D motorcycle combat racer for desktop and mobile browsers, inspired by the classic **Road Rash** series.
 
 Weave through oncoming traffic, pull alongside a rival to steal their chain, and outrun the highway patrol. Race solo, ride as far as you can in Endless Ride, or invite friends to a private race.
 
-[Quick start](#quick-start) · [Multiplayer](#multiplayer) · [Controls](#controls) · [Tracks](#tracks) · [Riding tips](#riding-tips) · [Development](#development)
+[Quick start](#quick-start) · [Multiplayer](#multiplayer) · [PC and phone cross-play](#pc-and-phone-cross-play) · [Controls](#controls) · [Tracks](#tracks) · [Riding tips](#riding-tips) · [Development](#development)
 
 <p align="center">
   <img src="docs/pacific-coast.gif" alt="A rider on the red VXR 950 speeds across a steel bridge on Pacific Coast at sunset">
@@ -12,11 +12,7 @@ Weave through oncoming traffic, pull alongside a rival to steal their chain, and
 
 ## Quick start
 
-**Solo play needs no installation or server.** Use a desktop keyboard and a WebGL 2 browser such as Chrome, Edge, or Firefox. Keep an internet connection available to load Three.js and its addons from jsDelivr.
-
-1. Download [index.html](index.html) using GitHub's **Download raw file** button, or choose **Code → Download ZIP** and extract the project.
-2. Open `index.html` in your browser. Click or press a key to focus the game and enable audio.
-3. Press <kbd>Enter</kbd> to race on **Pacific Coast** at **Pro** difficulty, or choose **Race Setup** to change the track and difficulty.
+Use a WebGL 2 browser with an internet connection to load Three.js and its addons from jsDelivr. **Playing on a phone?** Follow the [cross-play setup](#pc-and-phone-cross-play) to join a PC-hosted game without installing an app.
 
 | Mode | Riders | Objective |
 | --- | --- | --- |
@@ -24,9 +20,15 @@ Weave through oncoming traffic, pull alongside a rival to steal their chain, and
 | Endless Ride | You and a rotating field of rivals | Rack up distance and knockdowns without a finish line or police. |
 | Multiplayer | 2–4 people and 0–9 bots | Race 5 km on stock bikes with live standings and a shared finish order. |
 
+### Play solo on PC
+
+1. Download [index.html](index.html) using GitHub's **Download raw file** button, or choose **Code → Download ZIP** and extract the project.
+2. Open `index.html` in your browser. No installation or server is needed. Click or press a key to focus the game and enable audio.
+3. Press <kbd>Enter</kbd> to race on **Pacific Coast** at **Pro** difficulty, or choose **Race Setup** to change the track and difficulty.
+
 ## Multiplayer
 
-Only the **host** needs the full project and [Node.js 20 or newer](https://nodejs.org/). Other riders just need a browser and the invite link.
+Mix **2–4 players on PCs and phones** in one room, with up to **9 optional bots**. Only the computer running the server needs the full project and [Node.js 20 or newer](https://nodejs.org/).
 
 ### Host a race
 
@@ -39,8 +41,8 @@ npm start
 
 1. Open [http://127.0.0.1:8787](http://127.0.0.1:8787) and select **Multiplayer → Create room**.
 2. Pick a track, difficulty, and bot count. Choose **Off** for a humans-only race.
-3. Select **Copy invite** and send the link to your friends.
-4. Once everyone has selected **Ready up**, choose **Start race**. The countdown waits for every PC to load the grid.
+3. Select **Copy invite** (**Copy link** on touchscreens) and send the link to your friends.
+4. Once all guests have selected **Ready up**, choose **Start race**. The countdown waits for every device to load the grid.
 
 Keep the terminal open while racing. On subsequent runs, just use `npm start`. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> to stop the server.
 
@@ -48,8 +50,16 @@ Keep the terminal open while racing. On subsequent runs, just use `npm start`. P
 
 Open the invite, enter an optional rider name, then select **Join room → Ready up**. If you only have a six-character code, open the **same server** as the host and enter it under **Multiplayer**. From a local copy of `index.html`, also enter the host's HTTP or HTTPS address in **Race server**.
 
+### PC and phone cross-play
+
+1. **On the PC**, [host a race](#host-a-race) and send the invite to a phone on the same network.
+2. **On the phone**, open the invite in a WebGL 2 browser such as Chrome for Android or Safari for iPhone. The link fills in the room code. Tap **Join room → Ready up**.
+3. **Back on the PC**, select **Start race**. The PC rider uses the [keyboard](#keyboard). The phone rider can turn sideways for a wider view and tap **Auto gas** to keep a thumb free for [combat](#touch).
+
+The phone renders the race locally. The touch profile targets 30 fps at up to 960 × 540, with smaller shadows and textures and no live road reflections or bloom. Performance depends on the device. The PC keeps its own graphics settings.
+
 > [!IMPORTANT]
-> `localhost` and `127.0.0.1` only work on the host PC. For another PC on the same network, use the **Same network** address printed in the terminal. If the host has several network adapters, choose the address on the network you share.
+> `localhost` and `127.0.0.1` only work on the host PC. If the invite doesn't open, find the **Same network** address in the host terminal. Open that address on the other device, select **Multiplayer**, and enter the six-character room code. If the terminal lists several addresses, choose the one on the network you share.
 
 <details>
 <summary><strong>Playing across different networks or troubleshooting a connection</strong></summary>
@@ -65,11 +75,25 @@ Open the invite, enter an optional rider name, then select **Join room → Ready
 
 - **Starting grid:** At least two humans must join. Bots do not count toward that minimum. Changing the setup clears guest readiness.
 - **Equal performance:** Garage upgrades stay in solo play. Multiplayer never awards or deducts solo cash.
-- **Pausing:** Switching windows or pressing <kbd>P</kbd> pauses your controls, not the race. Your bike coasts until you resume.
+- **Pausing:** Press <kbd>P</kbd> on a keyboard or tap **Pause** on a phone. Your bike coasts, but the race continues. To leave, press <kbd>B</kbd> while paused or tap **Quit race**.
 - **Reconnecting:** A dropped connection reserves your seat for 20 seconds while the same tab retries. If the host rider leaves, another rider takes over. The server must stay running.
 - **Finish:** Once the first human finishes, the others have up to 45 seconds, subject to a five-minute race limit. Getting busted ends only that rider's race. The host can **Return to lobby** for a rematch with the same code.
 
 ## Controls
+
+### Touch
+
+| Action | Touch control |
+| --- | --- |
+| Steer or lean | Hold an arrow. Slide up to **Lean** for a sharper turn, or across to switch direction. |
+| Accelerate or coast | Hold **Gas** or tap **Auto gas** to keep accelerating. Tap **Auto gas** again to coast. |
+| Slow down or boost | Hold **Brake** to override the throttle, or hold **Nitro** to boost on asphalt. |
+| Fight | Tap **Punch** to strike, steal a weapon, or swing it. **Backhand** and **Kick** are separate attacks. |
+| Change view | Tap the camera icon to switch between chase and helmet views. |
+
+Pausing, switching apps, or rotating the phone clears held touches and turns off **Auto gas**. After switching back to the game, tap **Resume** before accelerating again.
+
+### Keyboard
 
 Both keyboard layouts work at the same time. Hold the throttle while steering and tap an attack key for each strike.
 
@@ -145,6 +169,7 @@ npm start
 | Path | Responsibility |
 | --- | --- |
 | [src/main.js](src/main.js) · [src/ui/](src/ui/) | Game loop, menus, garage, lobby, and HUD |
+| [src/input.js](src/input.js) · [src/touch.js](src/touch.js) · [src/touch.css](src/touch.css) | Keyboard input, multi-touch controls, and phone layouts |
 | [src/tracks.js](src/tracks.js) · [src/config.js](src/config.js) | Course geometry, grip, difficulty, road dimensions, and rider roster |
 | [src/race/](src/race/) | Handling, suspension, rider poses, combat, AI, traffic, and police |
 | [src/render/](src/render/) · [src/audio.js](src/audio.js) | Procedural models, lighting, reflections, spray, cameras, and sound |

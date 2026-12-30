@@ -1,10 +1,10 @@
-import { game } from '../state.js';
+import { game, touch } from '../state.js';
 import { clamp, FINISH, PI, roster, PLAYER_COLOR, fleet, rivalSkill } from '../config.js';
 import { playerFit, patrolFit, rivalFits } from '../race/motion.js';
 import { nativeResolution, wallet } from '../storage.js';
 import { roadWindow, finish, track } from './road.js';
 import { pose } from './animation.js';
-import { camera, renderer, initDevice, T, scene, geo, mat, renderSize } from './device.js';
+import { camera, renderer, initDevice, T, scene, geo, mat, renderSize, phoneSize, hdr } from './device.js';
 import { roadPoint, standard, hot, place } from './geometry.js';
 import {
   sky,
@@ -73,43 +73,46 @@ function draw(dt) {
   }
   sunlight.target.position.copy(roadPoint(s + 8));
   sunlight.position.copy(sunlight.target.position).addScaledVector(sunDirection, 56);
-  roadProbe.capture(p);
-  reflect();
+  if (roadProbe) {
+    roadProbe.capture(p);
+    reflect();
+  }
   if (firstPerson) instruments.render(p);
   else clearSightline(p);
-  const projectedSun = sunDirection.clone().add(camera.position).project(camera);
-  lens.uniforms.sunUV.value.set(
-    projectedSun.z > 1 ? -1 : projectedSun.x * 0.5 + 0.5,
-    projectedSun.y * 0.5 + 0.5
-  );
-  lens.uniforms.focalLength.value = camera.projectionMatrix.elements[5] * 0.5;
-  lens.uniforms.speedBlur.value = speedBlur;
-  lens.uniforms.tDepth.value = composer.readBuffer.depthTexture;
+  if (lens) {
+    const projectedSun = sunDirection.clone().add(camera.position).project(camera);
+    lens.uniforms.sunUV.value.set(
+      projectedSun.z > 1 ? -1 : projectedSun.x * 0.5 + 0.5,
+      projectedSun.y * 0.5 + 0.5
+    );
+    lens.uniforms.focalLength.value = camera.projectionMatrix.elements[5] * 0.5;
+    lens.uniforms.speedBlur.value = speedBlur;
+    lens.uniforms.tDepth.value = composer.readBuffer.depthTexture;
+  }
   composer.render(dt);
-  roadProbe.release();
+  roadProbe?.release();
   if (firstPerson) instruments.show(false);
   hud();
   audioUpdate();
 }
 
 function resize() {
-  const { width, height } = renderSize(
-    $('game').getBoundingClientRect().width,
-    devicePixelRatio,
-    nativeResolution,
-    displayLimit
-  );
+  const view = $('view').getBoundingClientRect();
+  const { width, height } = touch
+    ? phoneSize(view, devicePixelRatio, displayLimit)
+    : renderSize(view.width, devicePixelRatio, nativeResolution, displayLimit);
   $('resolutionLabel').textContent = nativeResolution ? 'Native' : '1080p cap';
   $('resolution').setAttribute('aria-pressed', String(nativeResolution));
   const label = `${nativeResolution ? 'Native' : 'Performance'} / ${width} x ${height}`;
   $('resolution').title = `${label}. Press R to switch resolution.`;
   if (!renderer || !composer) return label;
-  // CSS owns the 16:9 box. Give every pass the same integer backing-store dimensions.
+  // On wide phones expand the field of view instead of stretching the bike.
+  if (touch) camera.aspect = width / height;
   renderer.setSize(width, height, false);
   composer.setSize(width, height);
   fxaa.uniforms.resolution.value.set(1 / width, 1 / height);
   resizeHud(width, height);
-  const detail = Math.min(2, Math.max(1, width / 1920));
+  const detail = touch ? 0.5 : clamp(width / 1920, 1, 2);
   resizeReflection(detail);
   instruments.resize(detail);
   if (game.paused && game.ready) draw(0);
@@ -140,7 +143,7 @@ export function followRider(slot) {
   game.rivals = game.actors.filter((a) => a !== local && a !== game.cop);
   local.cockpit ??= cockpit(local.model);
   instruments = local.cockpit;
-  instruments.resize(clamp(renderer.domElement.width / 1920, 1, 2));
+  instruments.resize(touch ? 0.5 : clamp(renderer.domElement.width / 1920, 1, 2));
 }
 
 function setup(modules, gl) {
@@ -148,7 +151,7 @@ function setup(modules, gl) {
     three,
     { EffectComposer },
     { RenderPass },
-    { UnrealBloomPass },
+    bloom,
     { OutputPass },
     utils,
     { ShaderPass },
@@ -163,24 +166,27 @@ function setup(modules, gl) {
     maxWidth,
     Math.floor((maxHeight * 16) / 9)
   );
-  composer = new EffectComposer(renderer);
-  // Attach after cloning: sampling a shared depth attachment would create a WebGL feedback loop.
-  for (const target of [composer.readBuffer, composer.writeBuffer]) {
-    target.depthTexture = new T.DepthTexture(target.width, target.height);
-  }
+  // WebGL 2 does not guarantee renderable floating-point textures on a phone.
+  composer = new EffectComposer(renderer, hdr ? undefined : new T.WebGLRenderTarget(1, 1));
   composer.addPass(new RenderPass(scene, camera));
-  lens = lensPass(ShaderPass);
-  composer.addPass(lens);
-  composer.addPass(new UnrealBloomPass(new T.Vector2(1280, 720), 0.305, 0.32, 0.96));
+  if (!touch && hdr) {
+    // Attach after cloning: sampling a shared depth attachment would create a WebGL feedback loop.
+    for (const target of [composer.readBuffer, composer.writeBuffer]) {
+      target.depthTexture = new T.DepthTexture(target.width, target.height);
+    }
+    lens = lensPass(ShaderPass);
+    composer.addPass(lens);
+    composer.addPass(new bloom.UnrealBloomPass(new T.Vector2(1280, 720), 0.305, 0.32, 0.96));
+  }
   composer.addPass(new OutputPass());
   fxaa = new ShaderPass(FXAAShader);
   composer.addPass(fxaa);
   Object.assign(geo, {
     plane: new T.PlaneGeometry(),
     box: new T.BoxGeometry(),
-    ball: new T.SphereGeometry(1, 24, 16),
+    ball: new T.SphereGeometry(1, touch ? 16 : 24, touch ? 10 : 16),
     low: new T.SphereGeometry(1, 10, 7),
-    pipe: new T.CylinderGeometry(1, 1, 1, 16),
+    pipe: new T.CylinderGeometry(1, 1, 1, touch ? 10 : 16),
     ...wheelGeometries(),
     ...riderGeometries(),
     carTyre: new T.LatheGeometry(
@@ -310,7 +316,7 @@ function setup(modules, gl) {
   // A change in light count recompiles every lit shader mid-pursuit while the server keeps racing.
   scene.add(game.cop.model.spill);
   followRider(0);
-  roadProbe = createRoadProbe();
+  if (!touch && hdr) roadProbe = createRoadProbe();
   resize();
   game.ready = true;
 }

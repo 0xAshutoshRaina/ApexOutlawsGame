@@ -1,6 +1,6 @@
 import { held } from '../state.js';
 
-// Both keyboard layouts drive the same seven continuous controls. Strikes are separate edges.
+// Keyboard and touch share seven continuous controls. Strikes are separate edges.
 export const GAS = 1,
   BRAKE = 2,
   LEFT = 4,

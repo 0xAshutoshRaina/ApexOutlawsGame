@@ -1,9 +1,9 @@
-import { T, renderer, mat, geo } from './device.js';
+import { T, renderer, mat, geo, hdr } from './device.js';
 import { group, mesh, ambient, standard, hot } from './geometry.js';
 import { reflectionStudio } from './finishes.js';
 import { canvasMap } from './textures.js';
 import { PI, randomSource } from '../config.js';
-import { held } from '../state.js';
+import { held, touch } from '../state.js';
 
 function brushedDeck() {
   const rand = randomSource(994);
@@ -97,9 +97,11 @@ export function createGarage(model) {
     strip.scale.set(4, 0.9, 1);
     strip.lookAt(0, 0, 0);
   }
-  const pmrem = new T.PMREMGenerator(renderer);
-  room.environment = pmrem.fromScene(studio).texture;
-  pmrem.dispose();
+  if (hdr) {
+    const pmrem = new T.PMREMGenerator(renderer);
+    room.environment = pmrem.fromScene(studio).texture;
+    pmrem.dispose();
+  }
   disposeStudio();
   room.environmentIntensity = 0.9;
   const key = new T.DirectionalLight(0xffebd5, 3.23);
@@ -118,6 +120,9 @@ export function createGarage(model) {
   let angle = -2.22;
   let manual = false;
   return (dt) => {
+    const { width, height } = renderer.domElement;
+    if (touch && camera.aspect !== width / height)
+      camera.setViewOffset(width, height, -width * 0.22, 0, width, height);
     const direction = +held('KeyD') - held('KeyA');
     if (direction) manual = true;
     angle += dt * (manual ? direction * 1.65 : -0.21);

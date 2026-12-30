@@ -5,7 +5,7 @@ import { sin, ROAD } from './config.js';
 let audio, master, engine, wind, tyres, siren, noise;
 function initAudio() {
   if (audio) {
-    if (audio.state === 'suspended') audio.resume();
+    if (audio.state === 'suspended' || audio.state === 'interrupted') audio.resume();
     return;
   }
   audio = new AudioContext();

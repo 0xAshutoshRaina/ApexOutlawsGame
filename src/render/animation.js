@@ -1,6 +1,6 @@
-import { game, held } from '../state.js';
+import { game, held, touch } from '../state.js';
 import { place, join } from './geometry.js';
-import { abs, cos, sin, mix, PI, CONTACT_PHASE } from '../config.js';
+import { abs, clamp, cos, sin, mix, PI, CONTACT_PHASE } from '../config.js';
 import { T, V, mat, renderer } from './device.js';
 import { ramp, recoveryPose, RIVAL_FALL_TIME } from '../race/recovery.js';
 import { RADIUS } from '../race/motion.js';
@@ -203,7 +203,9 @@ export function pose(a, dt) {
   place(b.root, a.s, a.x);
   b.root.rotateY(yaw);
   b.root.visible = true;
-  const detailed = abs(gap) < (b.lean.visible ? 25 : 22) || a.crash > 0;
+  const distance = touch ? Math.hypot(gap, a.x - game.player.x) : abs(gap);
+  const range = touch ? 9 : 22;
+  const detailed = distance < range + (b.lean.visible ? 3 : 0) || a.crash > 0;
   b.distant.rotation.z = -lean;
   b.distant.position.y = 0.092 * (1 - cos(lean));
   b.glow.visible = !a.crash && detailed;
@@ -213,8 +215,8 @@ export function pose(a, dt) {
   }
   if (!detailed) return;
   const full = b.detail(
-    a.crash || a.swing || a === game.cop ? 0 : abs(gap),
-    Math.min(14, Math.max(4.4, renderer.domElement.height / 150)) + (game.helmetView ? 2 : 0)
+    a.crash || a.swing || a === game.cop ? 0 : distance,
+    touch ? 3.5 : clamp(renderer.domElement.height / 150, 4.4, 14) + (game.helmetView ? 2 : 0)
   );
   const recovery = a.human && a.crash ? recoveryPose(a.crash) : null;
   poseFrame(b, a, recovery);

@@ -48,6 +48,18 @@ const keys = new Set(),
     'Home',
     'Insert'
   ]);
-const held = (...codes) => codes.some((code) => keys.has(code));
+export const touch = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
+export const contacts = new Map();
+
+export function clearInput() {
+  keys.clear();
+  contacts.clear();
+}
+
+function held(...codes) {
+  if (codes.some((code) => keys.has(code))) return true;
+  for (const code of contacts.values()) if (codes.includes(code)) return true;
+  return false;
+}
 
 export { game, keys, inGame, blocked, held };

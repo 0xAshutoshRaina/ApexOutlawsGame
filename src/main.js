@@ -1,4 +1,4 @@
-import { inGame, game } from './state.js';
+import { inGame, game, touch } from './state.js';
 import { simulation, resetRace } from './race/simulation.js';
 import { draw, setup, resize, prepareCourse } from './render/renderer.js';
 import { route } from './tracks.js';
@@ -16,6 +16,10 @@ import { inviteCode } from './network/link.js';
 
 function frame(now) {
   if (!inGame()) return;
+  if (touch && now - game.last < 32) {
+    game.frameId = requestAnimationFrame(frame);
+    return;
+  }
   const dt = Math.max(0, Math.min(0.1, (now - game.last) / 1000));
   game.last = now;
   if (!game.paused) {
@@ -97,6 +101,7 @@ function beginRace() {
 }
 
 Object.assign(game, { sound, emit });
+document.documentElement.classList.toggle('touch', touch);
 poster();
 lettering();
 resize();
@@ -108,7 +113,7 @@ bindInput(() => {
 }, multiplayer);
 const gl = $('view').getContext('webgl2', {
   alpha: false,
-  antialias: true,
+  antialias: !touch,
   powerPreference: 'high-performance'
 });
 if (!gl) fail('WebGL 2 is unavailable. Enable hardware acceleration in Chrome, Edge or Firefox and reload.');
@@ -123,7 +128,7 @@ const modules =
     import('three'),
     import('three/addons/postprocessing/EffectComposer.js'),
     import('three/addons/postprocessing/RenderPass.js'),
-    import('three/addons/postprocessing/UnrealBloomPass.js'),
+    touch ? null : import('three/addons/postprocessing/UnrealBloomPass.js'),
     import('three/addons/postprocessing/OutputPass.js'),
     import('three/addons/utils/BufferGeometryUtils.js'),
     import('three/addons/postprocessing/ShaderPass.js'),

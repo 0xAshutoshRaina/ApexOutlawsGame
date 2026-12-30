@@ -1,14 +1,17 @@
 import { $, formatTime } from './dom.js';
-import { game } from '../state.js';
+import { game, touch } from '../state.js';
 import { position } from '../race/player.js';
 import { FINISH, clamp, abs, cos, sin, POLICE_COMBAT_SPEED } from '../config.js';
 import { icon } from './menu.js';
 import { camera, V } from '../render/device.js';
 import { bendAhead } from '../tracks.js';
 import { STATUS } from '../network/protocol.js';
+import { syncPad } from '../touch.js';
 
 // HUD
 const streak = $('streaks').getContext('2d');
+const boost = $(touch ? 'touchBoost' : 'boost');
+const weaponLabel = $(touch ? 'touchPunch' : 'weapon');
 export function resizeHud(width, height) {
   streak.canvas.width = width;
   streak.canvas.height = height;
@@ -33,8 +36,12 @@ export function configureHud() {
   }
   $('pauseLabel').textContent = game.online
     ? 'Controls paused / Race continues'
-    : 'Paused - Press P to resume';
+    : touch
+      ? 'Paused'
+      : 'Paused - Press P to resume';
   $('resumeHint').hidden = !game.online;
+  $('resumeRide').disabled = false;
+  if (touch) syncPad();
   $('distanceUnit').textContent = game.endless ? 'km ridden' : 'm left';
 }
 
@@ -74,7 +81,7 @@ function hud() {
     $('bend').textContent =
       `${bend > 0 ? 'LEFT' : 'RIGHT'}  /  ${braking ? 'BRAKE  ' : ''}${Math.floor(limit)} km/h`;
   }
-  $('boost').style.transform = `scaleX(${p.fuel / p.capacity})`;
+  boost.style.transform = `scaleX(${p.fuel / p.capacity})`;
   $('wanted').hidden = !game.cop.active || !!game.cop.crash || (game.online && game.pursuit !== p);
   if (!$('wanted').hidden) {
     const gap = Math.max(0, Math.floor(p.s - game.cop.s));
@@ -87,11 +94,12 @@ function hud() {
   $('heat').style.transform = `scaleX(${game.cop.heat})`;
   $('flash').style.opacity = game.flash;
   const weapon = p.weapon || 'Fists';
-  if ($('weapon').dataset.name !== weapon) {
-    $('weapon').dataset.name = weapon;
-    $('weapon').innerHTML = icon(weapon) + weapon;
+  if (weaponLabel.dataset.name !== weapon) {
+    weaponLabel.dataset.name = weapon;
+    weaponLabel.innerHTML = icon(weapon) + (touch && !p.weapon ? 'Punch' : weapon);
   }
-  $('tips').style.opacity = game.state === 'countdown' || p.crash ? 0 : clamp(10 - game.clock, 0, 1);
+  if (!touch)
+    $('tips').style.opacity = game.state === 'countdown' || p.crash ? 0 : clamp(10 - game.clock, 0, 1);
   $('counter').textContent =
     game.state === 'countdown' ? Math.ceil(game.countdown) : game.clock < 0.78 ? 'GO!' : '';
   $('callout').textContent = game.messageTime > 0 ? game.message : '';
@@ -99,7 +107,12 @@ function hud() {
   for (const a of [...game.rivals, game.cop].sort((a, b) => a.s - b.s)) {
     const tag = a.tag;
     tag.hidden =
-      !a.model.root.visible || a.crash > 0 || a.s < p.s - 1.8 || a.s > p.s + 12 || game.countdown > 1.1;
+      !a.model.root.visible ||
+      !a.model.lean.visible ||
+      a.crash > 0 ||
+      a.s < p.s - 1.8 ||
+      a.s > p.s + 12 ||
+      game.countdown > 1.1;
     if (tag.hidden) continue;
     const v = a.model.head.getWorldPosition(new V());
     v.y += 0.36;

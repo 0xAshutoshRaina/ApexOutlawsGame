@@ -1,4 +1,4 @@
-import { T, V, scene, renderer, mat, geo } from './device.js';
+import { T, V, scene, renderer, mat, geo, hdr } from './device.js';
 import { group, mesh, tube, piping, bake, roadPoint } from './geometry.js';
 import { canvasMap } from './textures.js';
 import { clamp } from '../config.js';
@@ -120,7 +120,7 @@ function mirrorPane(parent, housing, side, material) {
 export function cockpit(model) {
   const rig = group(model.sprung),
     housing = group(rig);
-  const mirrors = new T.WebGLRenderTarget(512, 144, { type: T.HalfFloatType });
+  const mirrors = new T.WebGLRenderTarget(512, 144, { type: hdr ? T.HalfFloatType : T.UnsignedByteType });
   const rear = new T.PerspectiveCamera(53, 512 / 144, 0.15, 900);
   const silver = new T.MeshBasicMaterial({ map: mirrors.texture, color: 0xd3e1ed, fog: false });
   const updateDisplay = instrumentCluster(rig, housing);

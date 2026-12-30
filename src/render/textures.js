@@ -1,4 +1,5 @@
 import { T } from './device.js';
+import { touch } from '../state.js';
 import { mix, abs, sin, PI, clamp, randomSource, ROAD } from '../config.js';
 
 function canvasMap(size, draw, color = true) {
@@ -92,7 +93,7 @@ function roadWear(n, rand, height) {
 }
 function surface(kind, base) {
   const road = kind === 'asphalt',
-    n = road ? 1024 : 512,
+    n = (road ? 1024 : 512) / (touch ? 2 : 1),
     rand = randomSource(base[0]);
   const height = fractal(n, rand, road ? 0.89 : 0.81);
   const wear = road && roadWear(n, rand, height);

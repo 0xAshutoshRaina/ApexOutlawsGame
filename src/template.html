@@ -3,7 +3,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Apex Outlaws | Pacific Coast</title>
     <!-- STYLES -->
     <script type="importmap">
@@ -21,6 +21,9 @@
       <canvas id="poster" width="1920" height="1080"></canvas>
       <section id="front" class="layer">
         <header>
+          <button class="touchOnly" id="touchBack" aria-label="Back" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-7 7 7 7M3 12h17" /></svg>
+          </button>
           <div class="badge">
             <svg viewBox="0 0 32 32"><path d="M1 26 13 6l5 8 4-5 9 17H1Zm6-10 6-1 4 4 3-3 5 3" /></svg>
             <span id="courseName">Pacific Coast</span>
@@ -31,6 +34,7 @@
           </div>
           <div class="row">
             <span id="money">$0</span>
+            <button class="touchOnly" id="touchMute">Sound on</button>
             <button id="resolution" aria-label="Native rendering resolution" aria-keyshortcuts="R" aria-pressed="false">
               <kbd>R</kbd> Resolution <span id="resolutionLabel">1080p cap</span>
             </button>
@@ -53,10 +57,13 @@
             <button id="exitRoom">Back to menu</button>
           </div>
           <div id="entry" class="pit">
-            <div class="pitLabel">Private race &nbsp; / &nbsp; 2&ndash;4 riders &nbsp; + &nbsp; optional bots</div>
+            <div class="pitLabel">
+              <span class="keyboardOnly">Private race &nbsp; / &nbsp; </span>2&ndash;4 riders &nbsp; + &nbsp; optional
+              bots
+            </div>
             <label>
               Rider name
-              <input id="riderName" autocomplete="off" maxlength="16" placeholder="Optional" />
+              <input id="riderName" autocomplete="off" autocorrect="off" maxlength="16" placeholder="Optional" />
             </label>
             <label id="addressLabel">
               Race server
@@ -68,6 +75,8 @@
                 id="roomCode"
                 aria-label="Room code"
                 autocomplete="off"
+                autocapitalize="characters"
+                autocorrect="off"
                 spellcheck="false"
                 maxlength="6"
                 placeholder="Room code"
@@ -176,11 +185,71 @@
           WASD / Arrows &nbsp; Ride &nbsp; &bull; &nbsp; J / K / L &nbsp; Fight &nbsp; &bull; &nbsp; N &nbsp; Nitro
           &nbsp; &bull; &nbsp; V &nbsp; Camera &nbsp; &bull; &nbsp; P &nbsp; Pause
         </div>
+        <div id="ridePad" class="touchOnly layer">
+          <button id="touchPause" aria-label="Pause">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14" stroke-width="4" /></svg>
+          </button>
+          <button id="touchCamera" aria-label="Switch camera">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 7h4l2-3h6l2 3h4v13H3Z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+          </button>
+          <div id="steering">
+            <button id="autoGas" aria-pressed="false">Auto gas</button>
+            <div data-slide>
+              <button data-code="Home" aria-label="Lean left">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7m7-14-7 7 7 7" /></svg>
+                Lean
+              </button>
+              <button data-code="PageUp" aria-label="Lean right">
+                Lean
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 7 7-7 7m7-14 7 7-7 7" /></svg>
+              </button>
+              <button data-code="ArrowLeft" aria-label="Steer left">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8" /></svg>
+              </button>
+              <button data-code="ArrowRight" aria-label="Steer right">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8" /></svg>
+              </button>
+            </div>
+          </div>
+          <div id="actions">
+            <div>
+              <button data-code="KeyK">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-6 6 6 6M4 10h10q6 0 6 6v3" /></svg>
+                Backhand
+              </button>
+              <button data-code="KeyL">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m5 4 8 2-1 6 8 3 1 4H3l1-8Zm0 8h7m-9 4h17" />
+                </svg>
+                Kick
+              </button>
+              <button data-code="KeyJ" id="touchPunch" aria-label="Punch, steal or swing a weapon"></button>
+            </div>
+            <div data-slide>
+              <button data-code="ArrowDown" id="brake">Brake</button>
+              <button data-code="KeyN" id="nitro">
+                Nitro
+                <span class="meter"><i id="touchBoost"></i></span>
+              </button>
+              <button data-code="ArrowUp" id="gas">Gas</button>
+            </div>
+          </div>
+        </div>
       </section>
       <div id="pause" hidden>
         <span id="pauseLabel">Paused - Press P to resume</span>
-        <small id="resumeHint" hidden>Press P to resume riding. Your bike is coasting.</small>
-        <small>R to switch resolution &nbsp; / &nbsp; B to return to the menu</small>
+        <small id="resumeHint" hidden
+          ><span class="keyboardOnly">Press P to resume riding. </span>Your bike is coasting.</small
+        >
+        <small class="keyboardOnly">R to switch resolution &nbsp; / &nbsp; B to return to the menu</small>
+        <div class="touchOnly" id="pauseActions">
+          <button id="resumeRide">Resume</button>
+          <button id="pauseMute">Sound on</button>
+          <button id="quitRide">Quit race</button>
+        </div>
       </div>
       <div id="notice" role="status" hidden></div>
       <div id="problem" role="alert" hidden></div>

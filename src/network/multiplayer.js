@@ -1,4 +1,4 @@
-import { game, inGame, keys } from '../state.js';
+import { game, inGame, clearInput } from '../state.js';
 import { tracks, difficulties, route, difficulty, chooseTrack, shiftDifficulty } from '../tracks.js';
 import { draw, followRider, prepareCourse } from '../render/renderer.js';
 import { $, note } from '../ui/dom.js';
@@ -72,6 +72,7 @@ export function createMultiplayer(loadRenderer, beginRace) {
       pause(true);
       $('pauseLabel').textContent = 'Reconnecting / Race continues';
       $('resumeHint').hidden = true;
+      $('resumeRide').disabled = true;
     } else {
       $('gridAction').disabled = $('setup').disabled = $('rematch').disabled = true;
       ui.status('Connection lost. Reconnecting to your room...');
@@ -104,6 +105,7 @@ export function createMultiplayer(loadRenderer, beginRace) {
       if (game.paused) {
         $('pauseLabel').textContent = 'Reconnected / Race continues';
         $('resumeHint').hidden = false;
+        $('resumeRide').disabled = false;
       }
     } else if (data.type === 'room') {
       room = data;
@@ -123,7 +125,7 @@ export function createMultiplayer(loadRenderer, beginRace) {
     } else if (data.type === 'frame' && ride) {
       ride.receive(data);
       if (!inGame()) {
-        keys.clear();
+        clearInput();
         ride.update(performance.now(), 0);
         beginRace();
       }
