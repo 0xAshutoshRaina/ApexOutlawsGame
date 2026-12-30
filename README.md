@@ -6,7 +6,9 @@ Weave through oncoming traffic, pull alongside a rival to steal their chain, and
 
 [Quick start](#quick-start) · [Multiplayer](#multiplayer) · [Controls](#controls) · [Tracks](#tracks) · [Riding tips](#riding-tips) · [Development](#development)
 
-![Two riders on the Neon Harbor starting grid at sunset, with four human racers listed on the HUD](docs/neon-harbor.jpg)
+<p align="center">
+  <img src="docs/pacific-coast.gif" alt="A rider on the red VXR 950 speeds across a steel bridge on Pacific Coast at sunset">
+</p>
 
 ## Quick start
 
@@ -91,6 +93,10 @@ Both keyboard layouts work at the same time. Hold the throttle while steering an
 
 In the main menu, use <kbd>↑</kbd>/<kbd>↓</kbd> or <kbd>W</kbd>/<kbd>S</kbd> to select, <kbd>Enter</kbd> to confirm, and <kbd>Esc</kbd> to go back. In the garage, hold <kbd>A</kbd> or <kbd>D</kbd> to rotate the bike.
 
+| Chase camera · Redwood Run | Helmet camera · Neon Harbor |
+| :---: | :---: |
+| ![The rider pulls alongside a rival and steals their chain on a forest bend](docs/redwood-run.gif) | ![The rider leans into a turn on a wet city street, with the speedometer and mirrors in view](docs/neon-harbor.gif) |
+
 ## Tracks
 
 In **Race Setup**, use up/down to select a course and left/right to choose **Street**, **Pro**, or **Outlaw**. Each 5 km course has two lanes spanning 13.5 m. **Next Race** advances to the next course; **Retry** keeps the current one.
@@ -123,7 +129,7 @@ Solo races pay **\$1,000** for first place, minus **\$75** per position, plus **
 
 ## Development
 
-The game uses JavaScript, **Three.js** with WebGL 2, and **Web Audio**. The bikes, riders, scenery, textures, and sound effects are generated in code. The screenshot above is for this README only.
+The game uses JavaScript, **Three.js** with WebGL 2, and **Web Audio**. The bikes, riders, scenery, textures, and sound effects are generated in code. The GIFs in [docs/](docs/) are gameplay recordings for this README only.
 
 Install the full toolchain with Node.js 20 or newer:
 
