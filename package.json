@@ -1,0 +1,16 @@
+{
+  "name": "apex-outlaws",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "build": "node build.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  }
+}
