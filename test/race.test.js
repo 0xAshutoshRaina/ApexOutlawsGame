@@ -14,11 +14,11 @@ import {
   sectionLayout
 } from '../src/tracks.js';
 import { resetRace, simulation } from '../src/race/simulation.js';
-import { attack, swing, updateCombat } from '../src/race/combat.js';
+import { attack, strikeCue, swing, updateCombat } from '../src/race/combat.js';
 import { pursuit, trafficStep } from '../src/race/traffic.js';
 import { ai } from '../src/race/rivals.js';
 import { crash, drive, timers, updateCrash } from '../src/race/player.js';
-import { recoveryPose, RECOVERY_TIME } from '../src/race/recovery.js';
+import { recoveryPose, RECOVERY_TIME, SLIDE_TIME } from '../src/race/recovery.js';
 import { stepMotion } from '../src/race/motion.js';
 import { riderPose } from '../src/race/rider-pose.js';
 import { wallet } from '../src/storage.js';
@@ -113,21 +113,108 @@ test('moving out of range during wind-up dodges a strike', () => {
 
 test('steal first, then knock down at weapon range for one bonus', () => {
   const rival = game.rivals[0];
-  Object.assign(rival, { x: -1.26, s: 0 });
-  for (const action of ['steal', 'hit', 'knockdown']) {
-    attack('punch');
-    timers(game.player, 0.55);
-    updateCombat(0.55);
-    if (action === 'steal') {
-      assert.equal(game.player.weapon, 'Chain');
-      assert.equal(rival.hp, 40);
-      rival.x = -2.48;
-      game.rivals[1].x = 4;
-    } else if (action === 'hit') assert.equal(rival.hp, 15);
-  }
+  game.player.speed = 120;
+  Object.assign(rival, { x: -1.26, s: 0, speed: 120 });
+  assert.equal(strikeCue(game.player, game.actors).action, 'Steal');
+  attack('punch');
+  updateCombat(0.42);
+  assert.equal(game.player.weapon, 'Chain');
+  assert.equal(rival.hp, 40);
+  rival.x = -2.48;
+  game.rivals[1].x = 4;
+  timers(game.player, 0.55);
+  assert.equal(strikeCue(game.player, game.actors).action, 'Swing');
+  attack('punch');
+  updateCombat(0.19);
+  assert.ok(rival.crash > 0);
+  updateCombat(0.2);
   assert.equal(game.knockouts, 1);
   assert.equal(rival.hp, 0);
-  assert.ok(rival.crash > 0);
+  assert.match(game.message, /Chain.*down.*\$100/);
+});
+
+test('a clean pass unseats a fresh rival at impact; an early strike only glances', () => {
+  for (const type of ['punch', 'kick', 'backhand']) {
+    resetRace(251);
+    const p = game.player,
+      rival = game.rivals[1];
+    p.speed = 160;
+    Object.assign(rival, { x: 1.18, s: 0.82, speed: 142 });
+    assert.equal(strikeCue(p, game.actors).action, 'Strike');
+    attack(type);
+    updateCombat(0.08);
+    assert.equal(rival.crash, 0);
+    rival.s = 0.1;
+    updateCombat(0.15);
+    assert.ok(rival.crash > 0);
+    assert.equal(game.knockouts, 1);
+    assert.match(game.message, /Perfect hit/);
+  }
+  resetRace(251);
+  game.player.speed = 140;
+  const rival = game.rivals[1];
+  Object.assign(rival, { x: 1.12, s: 0.5, speed: 140 });
+  assert.equal(strikeCue(game.player, game.actors), null);
+  attack('kick');
+  updateCombat(0.22);
+  assert.equal(rival.crash, 0);
+  assert.equal(rival.hp, 25);
+  assert.ok(rival.shove > 0);
+});
+
+test('bot weapon contact throws a rider, but not through the remount shield', () => {
+  const p = game.player,
+    rival = game.rivals[0];
+  Object.assign(p, { speed: 141, weapon: 'Chain' });
+  Object.assign(rival, { x: -1.82, s: 0.45, speed: 146, weapon: 'Club' });
+  swing(rival, 'punch', 1, 0.6, p);
+  updateCombat(0.25);
+  assert.ok(p.crash > 0);
+  assert.equal(p.weapon, null);
+  assert.equal(p.fallSide, 1);
+  assert.equal(game.knockouts, 0);
+  updateCrash(p, RECOVERY_TIME);
+  swing(rival, 'punch', 1, 0.6, p);
+  updateCombat(0.25);
+  assert.ok(p.immune > 0 && !p.crash);
+});
+
+test('a Street rival can time a pass after riding clear; swerving during wind-up avoids the knockdown', () => {
+  shiftDifficulty(-1);
+  for (const dodge of [false, true]) {
+    resetRace(251);
+    game.state = 'racing';
+    const p = game.player;
+    const rival = game.rivals[7];
+    for (const other of game.rivals) other.active = other === rival;
+    rival.s = 25;
+    for (let i = 0; i < 360; i++) ai(rival, 1 / 90);
+    assert.equal(rival.swing, null);
+    Object.assign(p, { s: 390, speed: 128 });
+    Object.assign(rival, { s: 390, x: 1.25, speed: 128 });
+    for (const a of [p, rival]) Object.assign(a.motion, { x: a.x, s: a.s, speed: a.speed });
+    keys.add('KeyW');
+    for (let i = 0; i < 12; i++) simulation(1 / 90);
+    assert.equal(rival.swing?.target, p);
+    assert.equal(p.crash, 0);
+    if (dodge) keys.add('KeyQ');
+    for (let i = 0; i < 40; i++) simulation(1 / 90);
+    assert.equal(!!p.crash, !dodge);
+  }
+});
+
+test('rivals can knock each other out without paying the player or shaking their camera', () => {
+  const [attacker, , victim] = game.rivals;
+  for (const a of game.rivals) a.active = a === attacker || a === victim;
+  Object.assign(attacker, { x: 1.21, s: 16, speed: 135, attackIn: 0 });
+  Object.assign(victim, { x: 0, s: 17, speed: 130 });
+  game.state = 'racing';
+  game.clock = 12;
+  for (let i = 0; i < 50; i++) simulation(1 / 90);
+  assert.ok(victim.crash > 0);
+  assert.equal(game.knockouts, 0);
+  assert.equal(game.impact, null);
+  assert.equal(game.shake, 0);
 });
 
 test('locking onto a distant rider cannot land an invisible blow, steal or weapon hit', () => {
@@ -522,9 +609,40 @@ test('the rider sprints to the parked bike in under a second and remounts before
   assert.equal(game.state, 'racing');
 });
 
+test('after landing, the rider spots the stopped bike before turning and sprinting to it', () => {
+  const pose = (time) => recoveryPose(RECOVERY_TIME - time);
+  const landing = pose(SLIDE_TIME),
+    spotting = pose(1.06),
+    ready = pose(1.26);
+  assert.ok(spotting.look > 0.9 && spotting.rise > 0.99);
+  assert.equal(landing.z, ready.z);
+  assert.equal(spotting.run, 0);
+  assert.ok(ready.turn > spotting.turn);
+  const run = pose(1.72);
+  assert.ok(run.sprint > 0.9 && run.z < spotting.z - 2 && run.z > 1);
+  assert.ok(run.x < spotting.x && run.fall === 1);
+  const mounted = pose(RECOVERY_TIME);
+  assert.equal(mounted.z, 0);
+  assert.equal(mounted.x, 0);
+  assert.equal(mounted.camera, 0);
+});
+
+test('a blow toward the rail sends the dismounted rider back onto the road', () => {
+  for (const side of [-1, 1]) {
+    resetRace(251);
+    const p = game.player;
+    p.x = side * (RAIL - 0.56);
+    crash(p, game, side);
+    assert.equal(p.fallSide, -side);
+    const landing = recoveryPose(RECOVERY_TIME - SLIDE_TIME);
+    assert.ok(Math.abs(p.x + p.fallSide * landing.x) < ROAD);
+  }
+});
+
 test('repeated falls and rival punches cost time without ending the race', () => {
   const p = game.player;
   const a = game.rivals[0];
+  a.weapon = null;
   game.state = 'racing';
   assert.ok(!('hp' in p));
   for (let i = 0; i < 25; i++) {

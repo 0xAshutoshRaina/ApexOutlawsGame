@@ -42,7 +42,7 @@ function ridge(foothills, sample) {
   return g;
 }
 
-export function createHorizon(sky, sunDirection) {
+export function createHorizon(sky, sunDirection, backdrop) {
   const range = group(sky);
   const n = touch ? 256 : 512;
   const field = fractal(n, randomSource(385), 0.59);
@@ -100,7 +100,7 @@ export function createHorizon(sky, sunDirection) {
         gl_FragColor=vec4(col+disk*(glow+core)*(1.-.72*veil),1.);
       }`
   });
-  const dome = mesh(sky, new T.SphereGeometry(780, 48, 32), skyMat);
+  const dome = mesh(sky, backdrop?.SkyDome.geometry ?? new T.SphereGeometry(780, 48, 32), skyMat);
   dome.renderOrder = -5;
   const mountain = new T.ShaderMaterial({
     uniforms,
@@ -138,8 +138,13 @@ export function createHorizon(sky, sunDirection) {
         gl_FragColor=vec4(mix(ridge,haze,valley*mix(.62,.93,daylight)),1.);
       }`
   });
-  for (const near of [false, true]) mesh(range, ridge(near, sample), mountain);
+  const distant = mesh(range, backdrop?.Summits.geometry ?? ridge(false, sample), mountain);
+  const hills = mesh(range, backdrop?.Foothills.geometry ?? ridge(true, sample), mountain);
   const setWeather = (route) => {
+    if (backdrop) {
+      hills.geometry = (route.biome === 'desert' ? backdrop.Mesas : backdrop.Foothills).geometry;
+      distant.scale.y = { coast: 1, forest: 0.9, desert: 0.62, alpine: 1.32, city: 0.7 }[route.biome];
+    }
     route.sky.forEach((color, i) => uniforms.palette.value[i].setHex(color));
     uniforms.daylight.value = route.biome === 'city' ? 0.155 : 1;
     uniforms.snowLine.value = route.biome === 'alpine' ? 58 : route.biome === 'desert' ? 146 : 114;

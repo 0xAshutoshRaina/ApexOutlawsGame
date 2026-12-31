@@ -4,13 +4,16 @@ import { crash, takeHit } from './player.js';
 import { RELEASE_PHASE, strikeAim } from './rider-pose.js';
 import { LEFT, LEAN_LEFT, readControls } from './controls.js';
 
+export const FIGHT_SPEED = 40;
+const CLEAN_GAP = 0.36;
+
 // COMBAT
 function swing(a, type, side, duration, target, race = game) {
   const weapon = type === 'punch' ? a.weapon : null;
   if (weapon) a.weaponSide = side;
   a.swing = { type, side, target, weapon, elapsed: 0, duration, resolved: false, aim: null };
   a.cooldown = duration;
-  race.sound?.(weapon || 'swish');
+  if (a.human || target?.human) race.sound?.(weapon || 'swish');
 }
 function withinReach(a, b, type, weapon) {
   if (!b?.active || b.crash || b.immune || b.done) return false;
@@ -20,6 +23,44 @@ function withinReach(a, b, type, weapon) {
   if (weapon) return Math.hypot(dx, dz) <= 3.5;
   return type === 'backhand' ? dx <= 1.9 && dz <= 2.1 : dx <= 2.5 && dz <= 3;
 }
+export function gapAtImpact(a, b, duration) {
+  return b.s - a.s + ((b.speed - a.speed) * duration * CONTACT_PHASE) / 3.6;
+}
+
+function lineUp(p, type, actors) {
+  const weapon = type === 'punch' && p.weapon;
+  const duration = type === 'backhand' ? 0.265 : type === 'kick' ? 0.52 : weapon ? 0.47 : 0.39;
+  let target = null,
+    best = Infinity;
+  for (const a of actors) {
+    if (a === p || !withinReach(p, a, type, weapon)) continue;
+    const distance = Math.hypot(a.x - p.x, a.s - p.s);
+    if (distance < best) {
+      target = a;
+      best = distance;
+    }
+  }
+  return { target, duration };
+}
+
+// A square hit at riding speed can unseat either rider. Glancing hits and grid shoves cannot.
+function cleanHit(a, b, gap = b.s - a.s) {
+  return Math.min(a.speed, b.speed) >= FIGHT_SPEED && abs(gap) <= CLEAN_GAP && abs(b.x - a.x) <= 1.5;
+}
+
+export function strikeCue(p, actors) {
+  if (p.crash || p.swing || p.cooldown) return null;
+  const { target, duration } = lineUp(p, 'punch', actors);
+  if (!target) return null;
+  const gap = gapAtImpact(p, target, duration);
+  if (!p.weapon && !target.weapon && !cleanHit(p, target, gap)) return null;
+  const side = Math.sign(target.x - p.x) || 1;
+  const predicted = { ...target, s: p.s + gap };
+  const swing = { type: 'punch', side, weapon: p.weapon, target: predicted };
+  if (!strikeAim({ ...p, swing }, CONTACT_PHASE).connects) return null;
+  return { target, action: p.weapon ? 'Swing' : target.weapon ? 'Steal' : 'Strike' };
+}
+
 function attack(type, race = game) {
   const p = race.player;
   if (!p.active || p.crash) return;
@@ -27,21 +68,9 @@ function attack(type, race = game) {
     if (p.cooldown < 0.095) p.queued = type;
     return;
   }
-  const armed = type === 'punch' && p.weapon,
-    quick = type === 'backhand',
-    kick = type === 'kick';
-  let nearest = null,
-    best = Infinity;
-  for (const a of race.actors) {
-    if (a === p || !withinReach(p, a, type, armed)) continue;
-    const distance = Math.hypot(a.x - p.x, a.s - p.s);
-    if (distance < best) {
-      nearest = a;
-      best = distance;
-    }
-  }
+  const { target, duration } = lineUp(p, type, race.actors);
   if (
-    !nearest &&
+    !target &&
     race.cop.active &&
     !race.cop.crash &&
     p.speed < POLICE_COMBAT_SPEED &&
@@ -51,44 +80,61 @@ function attack(type, race = game) {
     return;
   }
   const left = (race.input ?? readControls()) & (LEFT | LEAN_LEFT);
-  const side = nearest ? Math.sign(nearest.x - p.x) || 1 : left ? -1 : 1;
-  swing(p, type, side, quick ? 0.265 : kick ? 0.52 : armed ? 0.47 : 0.39, nearest, race);
+  const side = target ? Math.sign(target.x - p.x) || 1 : left ? -1 : 1;
+  swing(p, type, side, duration, target, race);
 }
-function contact(a, { type, target, side, weapon, aim }, seats) {
+
+function contact(a, { type, target, side, weapon, aim }, seats, perfect, clash) {
   const defender = seats.find((seat) => seat.player === target);
   const source = seats.find((seat) => seat.player === a);
   const race = source ?? defender;
   const kick = type === 'kick';
+  const steal = !weapon && type === 'punch' && target.weapon;
+  const decisive = !!weapon || (perfect && !clash && !steal);
   target.recoil = side;
   target.wobble = 0.54;
-  race.impact = { target, side, time: race.clock, kick, offset: aim.offset };
-  race.sound?.('snap');
-  if (source) source.shake = Math.max(source.shake, kick || weapon ? 0.16 : 0.105);
-  if (defender) defender.impact = race.impact;
-  if (source && !weapon && type === 'punch' && target.weapon) {
-    a.weapon = target.weapon;
+  if (race) {
+    race.impact = { target, side, time: race.clock, kick, offset: aim.offset };
+    race.sound?.('snap');
+    if (source) source.shake = Math.max(source.shake, decisive ? 0.22 : kick ? 0.16 : 0.105);
+    if (defender) defender.impact = race.impact;
+  }
+  if (steal) {
+    a.weapon = steal;
     target.weapon = null;
+    if (target.swing?.weapon) target.swing = target.queued = null;
     a.weaponSide = side;
-    callout(source, a.weapon + ' stolen');
+    if (source) callout(source, a.weapon + ' stolen');
     if (defender) callout(defender, `${a.name} took your ${a.weapon}`);
     return;
   }
   source?.sound?.(type);
-  if (defender) {
-    takeHit(side, defender, kick, !!source && !!weapon);
-    if (source) callout(source, `${type}  /  ${target.name}`, 0.53);
-    return;
+  const amount = kick ? 15 : type === 'backhand' ? 12 : 10;
+  if (!defender) target.hp = decisive ? 0 : Math.max(0, target.hp - amount);
+  if (decisive || (!defender && !target.hp)) {
+    crash(target, defender ?? source ?? null, side);
+    if (source) {
+      const rival = !target.human && target !== source.cop;
+      if (rival) source.knockouts++;
+      const reason = weapon || (decisive ? 'Perfect hit' : 'Knockdown');
+      const bonus = rival && !source.endless && !source.online;
+      const result = target === source.cop ? 'Police evaded' : `${target.name} down`;
+      if (!a.crash) callout(source, `${reason}  /  ${result}${bonus ? '  +$100' : ''}`);
+    }
+    if (defender) callout(defender, `${a.name} knocked you off`, 0.9);
+  } else if (defender) {
+    takeHit(side, defender, kick);
+    if (source) callout(source, clash ? 'Clash' : `${type}  /  ${target.name}`, 0.53);
+  } else {
+    if (kick) target.shove = side * 1.5;
+    if (source) callout(source, `${target.name}  -${amount}`, 0.53);
   }
-  const amount = weapon ? 25 : kick ? 15 : type === 'backhand' ? 12 : 10;
-  target.hp = Math.max(0, target.hp - amount);
-  if (kick) target.shove = side * 1.5;
-  if (!target.hp) crash(target, race);
-  else callout(race, `${target.name}  -${amount}`, 0.53);
 }
 
 // Both poses must use the same tick, including during simultaneous attacks.
 function updateCombat(dt, seats = [game]) {
   const { actors, course, clock } = seats[0];
+  const hits = [];
   for (const a of actors) if (a.swing && a.active && !a.crash) a.swing.elapsed += dt;
   for (const a of actors) {
     const s = a.swing;
@@ -110,10 +156,17 @@ function updateCombat(dt, seats = [game]) {
         (s.target.x - a.x) * s.side >= 0
       ) {
         s.resolved = true;
-        contact(a, s, seats);
+        hits.push({ a, s, perfect: cleanHit(a, s.target) });
       }
     } else s.aim = null;
     if (s.elapsed >= s.duration) a.swing = null;
+  }
+  // Bare strikes meeting on the same tick deflect. A disarm must beat the weapon to contact.
+  for (const { a, s, perfect } of hits) {
+    if (s.target.crash || (a.crash && !s.weapon)) continue;
+    const counter = !s.weapon && hits.find((hit) => hit.a === s.target && hit.s.target === a);
+    if (counter && counter.s.weapon) continue;
+    contact(a, s, seats, perfect, !!counter);
   }
   for (const seat of seats) {
     const p = seat.player;

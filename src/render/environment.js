@@ -8,6 +8,7 @@ import { reflectionStudio } from './finishes.js';
 import { createHorizon } from './horizon.js';
 import { SCENERY_LAYER } from './reflections.js';
 import { waterShader } from './water.js';
+import { kit } from './assets.js';
 
 let sky, range, sea, sunlight, sunDirection, mirror, reflection, projection;
 let dome, ambientLight, environmentMap, setWeather;
@@ -57,7 +58,8 @@ function environment() {
   sunlight.shadow.normalBias = 0.014;
   scene.add(sunlight, sunlight.target);
   sky = group(scene);
-  ({ dome, range, setWeather } = createHorizon(sky, sunDirection));
+  const backdrop = kit('horizon', ['SkyDome', 'Summits', 'Foothills', 'Mesas', 'Ocean', 'ValleyMist']);
+  ({ dome, range, setWeather } = createHorizon(sky, sunDirection, backdrop));
   scene.environmentIntensity = 0.72;
   const rand = randomSource(547);
   const waves = fractal(256, rand, 0.6);
@@ -74,7 +76,7 @@ function environment() {
   water.repeat.set(11, 13);
   sea = mesh(
     scene,
-    new T.PlaneGeometry(950, 1300),
+    backdrop?.Ocean.geometry ?? new T.PlaneGeometry(950, 1300),
     new T.MeshStandardMaterial({
       map: water,
       normalMap: ripples,
@@ -86,7 +88,7 @@ function environment() {
     -16,
     0
   );
-  sea.rotation.x = -PI / 2;
+  if (!backdrop) sea.rotation.x = -PI / 2;
   for (let i = 0; i < 7; i++) {
     const mist = new T.MeshBasicMaterial({
       map: mat.soft,
@@ -94,7 +96,7 @@ function environment() {
       transparent: true,
       depthWrite: false
     });
-    const m = mesh(scene, geo.plane, mist);
+    const m = mesh(scene, backdrop?.ValleyMist.geometry ?? geo.plane, mist);
     m.scale.set(225, 24, 1);
     valleys.push(m);
   }

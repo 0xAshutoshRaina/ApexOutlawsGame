@@ -5,6 +5,7 @@ import { T, V, mat, renderer } from './device.js';
 import { ramp, recoveryPose, RIVAL_FALL_TIME } from '../race/recovery.js';
 import { RADIUS } from '../race/motion.js';
 import { ARM, LEG, WEAPON_LENGTH, riderPose, limbAnchor } from '../race/rider-pose.js';
+import { heading } from '../tracks.js';
 
 // A two-link reach with a preferred bend direction keeps elbows behind the fist and knees forward.
 function joint(start, end, bend, length) {
@@ -22,8 +23,8 @@ function joint(start, end, bend, length) {
 function poseFrame(b, a, recovery) {
   const { lean, wheelPitch, lift, pitch, heave, front, rear } = a.motion;
   const tumble = a.crash ? RIVAL_FALL_TIME - a.crash : 0;
-  const fall = recovery?.fall ?? Math.min(1, tumble * 3.5);
-  const side = recovery ? a.fallSide : -1;
+  const fall = recovery?.fall ?? ramp(tumble, 0, 0.29);
+  const side = a.fallSide;
   b.lean.rotation.set(wheelPitch, 0, -lean - side * fall * 1.36);
   b.lean.position.y = lift + 0.216 * fall;
   b.contacts.children[0].position.x = front.contact;
@@ -32,32 +33,59 @@ function poseFrame(b, a, recovery) {
   b.glow.position.x = 0.84 * sin(lean);
   b.sprung.rotation.x = pitch;
   b.sprung.position.y = heave;
-  if (b.gear.visible) b.articulate(b.sprung);
+  if (b.gear.visible) {
+    const steer = b.custom && !a.crash ? yawForFork(a) : 0;
+    b.articulate(b.sprung, steer);
+  }
   b.rider.position.copy(b.sprung.position).applyQuaternion(b.lean.quaternion).add(b.lean.position);
   b.rider.quaternion.multiplyQuaternions(b.lean.quaternion, b.sprung.quaternion);
-  b.footShadow.visible = !!recovery;
   if (!a.crash) return;
 
-  const spin = recovery?.spin ?? tumble * 5.65;
-  const x = recovery ? side * recovery.x : 0.85 * fall;
-  const z = recovery?.z ?? -1.42 * tumble;
+  const spin = recovery?.spin ?? -1.5 * PI * ramp(tumble, 0, 0.66);
+  const x = side * (recovery?.x ?? 1.72 * ramp(tumble, 0, 0.35));
+  const z = recovery?.z ?? -4.3 * ramp(tumble, 0, 0.58);
   const upright = recovery ? 1 - recovery.slide + recovery.rise : 1 - fall;
   const pelvis = b.spec.seat + 0.076;
-  const height = mix(0.24 + 0.59 * abs(cos(spin)), pelvis, upright);
-  const turn = recovery ? side * 0.18 * recovery.rise * (1 - recovery.mount) : 0;
+  const airborne = recovery
+    ? sin(PI * fall) * 0.29 * (1 - recovery.rise)
+    : sin(PI * ramp(tumble, 0, 0.44)) * 0.48;
+  const height = mix(0.27 + 0.59 * abs(cos(spin)), pelvis, upright) + airborne;
+  const turn = recovery ? side * recovery.turn : -side * 0.64 * fall;
   b.rider.rotation.set(spin, turn, 0, 'YXZ');
   b.rider.position.set(x, height, z + 0.16);
   b.rider.position.sub(new V(0, pelvis, 0.16).applyQuaternion(b.rider.quaternion));
-  if (recovery) {
-    b.footShadow.position.set(x, 0.023, z + 0.16);
-    b.footShadow.scale.set(1.1, 2.2 - recovery.rise, 1);
+  b.footShadow.position.set(x, 0.023, z + 0.16);
+  b.footShadow.scale.set(1.1, 2.2 - upright, 1);
+}
+
+function spotBike(b, recovery) {
+  // Aim the visor at the fallen tank while the shoulders are still turning.
+  const focus = ramp(recovery.rise, 0.55, 1) * (1 - ramp(recovery.run, 0.68, 1));
+  if (focus) {
+    const tank = b.sprung.localToWorld(new V(0, b.spec.seat, -0.26));
+    const aim = b.body.worldToLocal(tank).sub(b.head.position);
+    const yaw = Math.atan2(-aim.x, -aim.z);
+    const pitch = Math.atan2(aim.y, Math.hypot(aim.x, aim.z));
+    b.head.rotation.y = mix(b.head.rotation.y, clamp(yaw, -1.08, 1.08), focus);
+    b.head.rotation.x = mix(b.head.rotation.x, clamp(pitch, -0.6, 0.68), focus);
   }
+  b.head.rotation.x -= 0.47 * sin(PI * recovery.lift);
+}
+
+function yawForFork(a) {
+  // At speed the rider steers mostly by leaning, with little fork deflection.
+  return a.motion.yaw * mix(0.36, 0.1, ramp(a.speed, 25, 150));
 }
 
 function runningLights(a, b, load) {
   const braking =
     !a.crash && (a === game.player ? game.state === 'racing' && held('ArrowDown', 'KeyS') : load > 0.32);
-  b.tail.material = braking ? mat.tail : mat.running;
+  if (b.custom?.human) {
+    // Light the recessed red lens directly, without adding a light to every road and AI shader.
+    const intensity = a.crash ? 0.65 : braking ? 8.6 : 4.4;
+    b.tail.material.color.setRGB(intensity, braking ? 0.13 : 0.014, braking ? 0.082 : 0.025);
+    b.custom.lens.emissiveIntensity = a.crash ? 0.01 : braking ? 0.47 : 0.1;
+  } else b.tail.material = braking ? mat.tail : mat.running;
   const strobe = Math.floor(game.clock * 8) % 2;
   const color = b.spill && !strobe ? 0x175dff : a.nitro ? 0x18beff : 0xff1c06;
   b.glow.material.opacity = b.spill ? 0.44 : braking ? 0.36 : a.nitro ? 0.31 : 0.054;
@@ -74,21 +102,30 @@ function runningLights(a, b, load) {
   }
 }
 
-function reachForBike(k, hand, foot, recovery, side) {
-  const { slide, rise, run, sprint, stride, step, lift, mount } = recovery;
+function reachForBike(k, hand, foot, recovery, side, bike) {
+  const { slide, rise, look, run, sprint, stride, step, mount } = recovery;
   const onFoot = slide * (1 - mount);
   const swingFoot = Math.max(0, k * cos(stride)) * sprint;
   const legOver = k === -side ? sin(Math.PI * mount) : 0;
-  foot.lerp(new V(k * 0.125, 0.082 + 0.39 * swingFoot, 0.2 - k * 0.42 * step), onFoot);
+  const strideZ = 0.46 * step + side * 0.19 * look;
+  const plant = k === side ? slide * (1 - ramp(mount, 0.61, 1)) : onFoot;
+  foot.lerp(new V(k * 0.133, 0.082 + 0.42 * swingFoot, 0.2 - k * strideZ), plant);
   foot.y += legOver * 0.97;
   foot.z += legOver * 0.49;
   hand.lerp(
-    new V(k * 0.3, 0.79 + 0.43 * sprint - k * 0.18 * step, 0.09 - 0.21 * sprint + k * 0.39 * step),
+    new V(
+      k * 0.31,
+      0.76 + 0.54 * (1 - rise) + 0.39 * sprint - k * 0.23 * step,
+      0.08 - 0.18 * sprint + k * strideZ - 0.13 * (1 - rise)
+    ),
     onFoot
   );
-  const reach = ramp(run, 0.84, 1) * (1 - mount);
-  hand.lerp(new V(-side * 0.39 + k * 0.19, 0.6 + 0.43 * lift, -0.26), reach);
-  hand.y += 0.17 * sin(Math.PI * rise);
+  const reach = ramp(run, 0.8, 1) * (1 - mount);
+  if (reach) {
+    const [x, y, z] = bike.spec.grip;
+    const hold = k === side ? new V(-side * 0.14, bike.spec.seat, 0.31) : new V(k * x, y, z);
+    hand.lerp(bike.rider.worldToLocal(bike.sprung.localToWorld(hold)), reach);
+  }
 }
 
 function extendLimb(rider, swing, start, end, body) {
@@ -146,7 +183,15 @@ function poseLimbs(a, limb, body, recovery) {
   const direction = striking
     ? extendLimb(b.rider, swing, kick ? hip : shoulder, kick ? foot : hand, body)
     : null;
-  if (recovery) reachForBike(k, hand, foot, recovery, a.fallSide);
+  if (recovery) reachForBike(k, hand, foot, recovery, a.fallSide, b);
+  else if (a.crash) {
+    const t = RIVAL_FALL_TIME - a.crash;
+    const fall = ramp(t, 0, 0.32);
+    const tuck = sin(PI * ramp(t, 0.14, 0.66));
+    const inside = k === a.fallSide;
+    hand.lerp(new V(k * (0.58 - 0.28 * tuck), inside ? 1.58 : 1.2, 0.16 - 0.29 * tuck), fall);
+    foot.lerp(new V(k * 0.23, 0.13 + tuck * (inside ? 0.48 : 0.22), 0.23 - 0.24 * tuck), fall);
+  }
 
   const elbow = joint(shoulder, hand, new V(k * 0.42, -0.51, 0.94), ARM);
   const kneeOut = recovery ? 0.16 : 0.46 + 0.42 * Math.max(0, k * a.motion.shift);
@@ -157,12 +202,19 @@ function poseLimbs(a, limb, body, recovery) {
   armor.position.copy(shoulder);
   armor.position.x += k * 0.061;
   armor.rotation.z = -k * 0.38;
-  join(band, shoulder.clone().lerp(elbow, 0.37), shoulder.clone().lerp(elbow, police ? 0.51 : 0.446), 0.098);
   join(bones[1], elbow, hand, 0.076);
   join(bones[2], hip, knee, 0.106);
   join(bones[3], knee, foot, 0.079);
-  join(shin, knee.clone().lerp(foot, 0.28), knee.clone().lerp(foot, 0.34), 0.094);
-  join(cuff, elbow.clone().lerp(hand, 0.64), elbow.clone().lerp(hand, 0.756), 0.073);
+  if (!b.custom) {
+    join(
+      band,
+      shoulder.clone().lerp(elbow, 0.37),
+      shoulder.clone().lerp(elbow, police ? 0.51 : 0.446),
+      0.098
+    );
+    join(shin, knee.clone().lerp(foot, 0.28), knee.clone().lerp(foot, 0.34), 0.094);
+    join(cuff, elbow.clone().lerp(hand, 0.64), elbow.clone().lerp(hand, 0.756), 0.073);
+  }
   glove.position.copy(hand);
   glove.rotation.set(-0.17, 0, 0);
   pad.position.copy(knee);
@@ -195,7 +247,7 @@ export function pose(a, dt) {
   const b = a.model;
   if (b.spill) b.spill.intensity = 0;
   const gap = a.s - game.player.s;
-  if (!a.active || gap < (game.helmetView ? -32 : -5) || gap > 180) {
+  if (!a.active || gap < (game.helmetView ? -32 : a.crash ? -10 : -5) || gap > 180) {
     b.root.visible = false;
     return;
   }
@@ -203,6 +255,7 @@ export function pose(a, dt) {
   place(b.root, a.s, a.x);
   b.root.rotateY(yaw);
   b.root.visible = true;
+  b.footShadow.visible = !!a.crash;
   const distance = touch ? Math.hypot(gap, a.x - game.player.x) : abs(gap);
   const range = touch ? 9 : 22;
   const detailed = distance < range + (b.lean.visible ? 3 : 0) || a.crash > 0;
@@ -225,11 +278,18 @@ export function pose(a, dt) {
 
   const body = riderPose(a);
   if (recovery) {
-    const { slide, rise, step, sprint, lift, mount } = recovery;
-    const crouch = sin(Math.PI * rise) * 0.32 + sin(Math.PI * lift) * 0.18;
-    body.y += 0.084 * step ** 2 - 0.039 * sprint - crouch + sin(Math.PI * mount) * 0.13;
-    body.pitch = mix(mix(-a.fit.pitch, -0.08, slide), -a.fit.pitch, mount) - 1.9 * crouch - 0.32 * sprint;
-    body.twist = -step * 0.27 + a.fallSide * sin(Math.PI * lift) * 0.43;
+    const { slide, rise, look, step, sprint, lift, mount } = recovery;
+    const crouch = sin(PI * rise) * 0.27 + sin(PI * lift) * 0.24 + 0.09 * look;
+    body.footDown = ramp(mount, 0.72, 1);
+    body.y += sin(PI * mount) * 0.13 - crouch - 0.06 * sprint - 0.09 * step ** 2;
+    body.pitch =
+      mix(mix(-a.fit.pitch, -0.08, slide), -a.fit.pitch + 0.07, mount) - 1.8 * crouch - 0.39 * sprint;
+    body.twist = -step * 0.3 + a.fallSide * (0.28 * look + sin(PI * lift) * 0.46);
+    body.roll = 0.1 * step - a.fallSide * 0.11 * look;
+  } else if (a.crash) {
+    const fall = ramp(RIVAL_FALL_TIME - a.crash, 0, 0.32);
+    body.pitch = mix(body.pitch, 0, fall);
+    body.roll = -a.fallSide * 0.28 * sin(PI * fall);
   }
   b.body.position.set(body.x, body.y, body.z);
   b.body.rotation.set(body.pitch, body.twist, body.roll, 'ZXY');
@@ -239,6 +299,18 @@ export function pose(a, dt) {
     0.19 * body.strike - 0.28 * recoil + 0.25 * shift,
     'YXZ'
   );
+  if (b.custom?.human) {
+    // The helmet can look into a bend without moving the shoulder anchors used for hit detection.
+    const moving = ramp(a.speed, 10, 90);
+    const breath = sin((game.clock - game.countdown) * 3.6) * (1 - moving);
+    const glance = clamp(heading(a.s + 18) - heading(a.s), -0.32, 0.32);
+    const free = recovery || a.swing ? 0 : 1;
+    b.head.rotation.y += free * (glance * moving + breath * 0.095);
+    b.head.rotation.x += free * (breath * 0.037 - 0.054 * load);
+    b.head.position.y = 0.657 + free * (0.006 * breath - 0.012 * body.tuck);
+    b.custom.torso.scale.z = 1 + free * 0.022 * breath;
+  }
+  if (recovery) spotBike(b, recovery);
   b.weapon.visible = b.club.visible = false;
   if (!full) return;
   for (const limb of b.limbs) poseLimbs(a, limb, body, recovery);

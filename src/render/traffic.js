@@ -2,9 +2,50 @@ import { T, scene, geo, mat } from './device.js';
 import { group, mesh, tube, bake, ambient, place, oval } from './geometry.js';
 import { lacquer, plateMaterial, roadGlow } from './finishes.js';
 import { carBody } from './cars.js';
-import { freightBody } from './trucks.js';
+import { freightBody, freightLivery } from './trucks.js';
+import { kit } from './assets.js';
 import { PI, cos, sin, abs, clamp, fleet } from '../config.js';
-import { curvature } from '../tracks.js';
+import { curvature, route } from '../tracks.js';
+
+const bodyNames = { fastback: 'Fastback', gt: 'GT', utility: 'Utility', freight: 'Freight' };
+const templates = [
+  ...Object.values(bodyNames).flatMap((name) => [name, `${name}Far`]),
+  'CarAxle',
+  'FreightAxle'
+];
+
+function blenderParts(models, i) {
+  const [style, color, plate] = fleet[i];
+  const name = bodyNames[style];
+  const truck = style === 'freight';
+  const finishes = {
+    Paint: lacquer(color),
+    Plate: plateMaterial(plate),
+    Glass: mat.glass,
+    Grille: mat.grille,
+    Tyre: mat.tyre,
+    Headlight: mat.daylight,
+    TailLight: mat.running,
+    Marker: mat.amber
+  };
+  if (truck) finishes.Livery = freightLivery(i);
+  function copy(source) {
+    const node = source.clone();
+    node.traverse((part) => {
+      if (!part.isMesh) return;
+      const finish = part.material.name;
+      part.material = finishes[finish] ?? part.material;
+      part.castShadow = ['Paint', 'Glass', 'Trim', 'Tyre'].includes(finish) || (truck && finish === 'Ivory');
+      part.receiveShadow = !part.material.isMeshBasicMaterial;
+      part.userData.detail = ['Alloy', 'Cavity', 'Grille', 'Plate', 'Lens'].includes(finish);
+    });
+    return node;
+  }
+  const body = copy(models[name]);
+  const axle = copy(truck ? models.FreightAxle : models.CarAxle);
+  // The distance mesh includes both static wheelsets, glazing and the lamp signatures.
+  return { body, axles: [axle, axle.clone()], farWheels: copy(models[`${name}Far`]), trim: [body] };
+}
 
 // Both wheels on an axle roll together. Share the baked geometry across all vehicles of a class.
 const axleCache = new Map();
@@ -53,28 +94,21 @@ function rollingAxle(style) {
   return axle.clone();
 }
 
-export function vehicle(i) {
+function classicParts(i, wheelbase, track) {
   const [style, color, plate] = fleet[i];
-  const root = group(scene),
-    body = group(root);
+  const body = new T.Group();
   const truck = style === 'freight';
   const paint = lacquer(color);
-  const wheelbase = truck ? 1.81 : 1.31;
-  const track = truck ? 0.963 : 0.895;
-  const contacts = group(root);
-  const farWheels = group(root);
+  const farWheels = new T.Group();
   function part(material, x, y, z, w, h, d) {
     const m = mesh(body, geo.box, material, x, y, z);
     m.scale.set(w, h, d);
     return m;
   }
-  const axles = [-1, 1].map((sign) => {
-    const axle = rollingAxle(style);
-    axle.position.set(0, 0.36, sign * wheelbase);
-    root.add(axle);
+  const axles = [rollingAxle(style), rollingAxle(style)];
+  for (const z of [-wheelbase, wheelbase]) {
     for (const k of [-1, 1]) {
       const x = k * track;
-      const z = axle.position.z;
       tube(body, mat.rubber, [0, 0.389, z], [x, 0.389, z], 0.357);
       if (!truck)
         oval(
@@ -89,13 +123,9 @@ export function vehicle(i) {
           0.23,
           geo.low
         );
-      const contact = mesh(contacts, geo.plane, mat.shadow, x, 0.02, z);
-      contact.rotation.x = -PI / 2;
-      contact.scale.set(0.72, 1.2, 1);
       tube(farWheels, mat.rubber, [x - 0.121, 0.36, z], [x + 0.121, 0.36, z], 0.36);
     }
-    return axle;
-  });
+  }
   if (truck) freightBody(body, part, paint, i);
   else carBody(body, part, paint, style, wheelbase);
   const y = truck ? 0.56 : 0.565;
@@ -113,6 +143,26 @@ export function vehicle(i) {
     m.castShadow = m.material === mat.tyre;
     m.userData.detail = m.material !== mat.tyre;
   }
+  return { body, axles, farWheels, trim };
+}
+
+export function vehicle(i) {
+  const truck = fleet[i][0] === 'freight';
+  const wheelbase = truck ? 1.81 : 1.31;
+  const track = truck ? 0.963 : 0.895;
+  const models = kit('traffic', templates);
+  const parts = models ? blenderParts(models, i) : classicParts(i, wheelbase, track);
+  const root = group(scene);
+  root.add(parts.body, parts.farWheels, ...parts.axles);
+  const contacts = group(root);
+  for (const [index, axle] of parts.axles.entries()) {
+    axle.position.set(0, 0.36, index ? wheelbase : -wheelbase);
+    for (const x of [-track, track]) {
+      const contact = mesh(contacts, geo.plane, mat.shadow, x, 0.02, axle.position.z);
+      contact.rotation.x = -PI / 2;
+      contact.scale.set(0.72, 1.2, 1);
+    }
+  }
   ambient(root, 3.5, truck ? 7.3 : 5.84);
   const beams = [];
   for (const k of [-1, 1]) {
@@ -126,12 +176,9 @@ export function vehicle(i) {
   root.visible = false;
   return {
     root,
-    body,
-    axles,
+    ...parts,
     beams,
     contacts,
-    farWheels,
-    trim,
     truck,
     wheelbase,
     track,
@@ -158,5 +205,10 @@ export function positionVehicle(car, gap, dt, helmetView) {
     axle.visible = detailed;
     axle.rotation.x -= (abs(speed) * dt) / (3.6 * 0.36);
   }
-  for (const light of beams) light.visible = abs(gap) < 65;
+  const spill = clamp((65 - abs(gap)) / 12, 0, 1) * (route.biome === 'city' ? 1.65 : 1);
+  for (let i = 0; i < beams.length; i++) {
+    const light = beams[i];
+    light.visible = spill > 0;
+    light.material.opacity = (i % 2 ? 0.18 : 0.16) * spill;
+  }
 }

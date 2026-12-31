@@ -4,6 +4,7 @@ import { mesh, group, tube, shell, sidePanel, bake, piping, join } from './geome
 import { canvasMap } from './textures.js';
 import { FRONT, REAR, RADIUS, FRONT_WIDTH, REAR_WIDTH, tread } from '../race/motion.js';
 import { swingarm } from './bike-mechanics.js';
+import { bikeKit } from './player-assets.js';
 
 function revolve(profile, steps, start = 0, arc = PI * 2) {
   return new T.LatheGeometry(
@@ -150,6 +151,8 @@ function mudguard(rear) {
 }
 
 export function wheelGeometries() {
+  // Traffic can fall back independently and still needs its brake disc.
+  if (bikeKit()) return { disc: brakeDisc() };
   return {
     rearTyre: tyre(REAR_WIDTH),
     frontTyre: tyre(FRONT_WIDTH),
@@ -292,7 +295,7 @@ function pivot(part, origin) {
   for (const m of part.children) m.position.sub(origin);
 }
 
-function shock(gear, side) {
+function classicSpring(gear, side) {
   const coil = group(gear);
   const radius = side ? 0.039 : 0.052;
   const path = [];
@@ -304,28 +307,18 @@ function shock(gear, side) {
   for (const y of [0.13, 0.92]) tube(coil, mat.gunmetal, [0, y, 0], [0, y + 0.05, 0], radius * 1.15);
   piping(coil, side ? mat.bronze : mat.gold, path, 0.008);
   bake(coil);
+  return coil;
+}
+
+function shock(gear, side, custom) {
+  const coil = custom ? custom.copy('Spring') : classicSpring(gear, side);
+  if (custom) gear.add(coil);
   const lower = side ? new V(side * 0.15, 0.349, 0.731) : new V(0, 0.427, 0.351);
   const upper = side ? new V(side * 0.16, 0.756, 0.556) : new V(0, 0.767, 0.151);
   return { coil, lower, upper };
 }
 
-export function runningGear(root, lean, spec) {
-  const contacts = group(root);
-  const gear = group(lean),
-    sliders = group(gear),
-    forks = group(gear),
-    arm = group(gear);
-  const wheels = [FRONT, REAR].map((z) => {
-    const rear = z === REAR;
-    const contact = mesh(contacts, geo.plane, mat.shadow, 0, 0.012, z);
-    contact.rotation.x = -PI / 2;
-    contact.scale.set(rear ? 0.49 : 0.38, 0.87, 1);
-    const wheel = assembly(spec.kind, rear);
-    wheel.position.set(0, RADIUS, z);
-    lean.add(wheel);
-    return wheel;
-  });
-  const rake = 0.414;
+function classicSuspension(sliders, forks, arm, spec, rake) {
   mesh(sliders, geo.frontGuard, spec.paint, 0, RADIUS, FRONT);
   for (const k of [-1, 1]) {
     // Upside-down forks, polished stanchions, fork seals and a separate brake hose.
@@ -366,21 +359,80 @@ export function runningGear(root, lean, spec) {
     );
   }
   swingarm(arm, spec);
+}
+
+function fittedWheel(spec, rear, { copy }) {
+  const wheel = new T.Group();
+  const rim = copy('Wheel');
+  const spokes = copy(spec.street ? 'WireSpokes' : 'ForgedSpokes');
+  if (!rear) rim.scale.x = spokes.scale.x = FRONT_WIDTH / REAR_WIDTH;
+  wheel.add(rim, spokes);
+  for (const k of [-1, 1]) {
+    if (rear && k < 0) {
+      const drive = copy('Sprocket');
+      drive.position.x = -0.131;
+      wheel.add(drive);
+    } else {
+      const disc = copy('Rotor');
+      const radius = rear ? 0.75 : 1;
+      disc.position.x = k * (rear ? 0.104 : 0.074);
+      disc.scale.set(k, radius, radius);
+      wheel.add(disc);
+    }
+  }
+  return wheel;
+}
+
+export function runningGear(root, lean, spec, custom) {
+  const contacts = group(root);
+  const gear = group(lean),
+    sliders = group(gear),
+    forks = group(gear),
+    arm = group(gear);
+  const wheels = [FRONT, REAR].map((z) => {
+    const rear = z === REAR;
+    const contact = mesh(contacts, geo.plane, mat.shadow, 0, 0.012, z);
+    contact.rotation.x = -PI / 2;
+    contact.scale.set(rear ? 0.49 : 0.38, 0.87, 1);
+    const wheel = custom ? fittedWheel(spec, rear, custom) : assembly(spec.kind, rear);
+    wheel.position.set(0, RADIUS, z);
+    lean.add(wheel);
+    return wheel;
+  });
+  const rake = 0.414;
   const crown = new V(0, 1.061, FRONT + (1.061 - RADIUS) * rake);
   const hinge = new V(0, 0.45, 0.163);
-  pivot(forks, crown);
-  pivot(sliders, wheels[0].position);
-  pivot(arm, wheels[1].position);
-  const shocks = (spec.street ? [-1, 1] : [0]).map((k) => shock(gear, k));
+  if (custom) {
+    // Blender pivots are already local to the axle and clamp, including the fenders.
+    sliders.add(custom.copy('Sliders'));
+    sliders.position.copy(wheels[0].position);
+    forks.add(custom.copy('Fork'));
+    arm.add(custom.copy('Swingarm'));
+    arm.position.copy(wheels[1].position);
+    const rail = custom.copy('SwingRail');
+    rail.scale.x = -1;
+    arm.add(rail);
+    if (spec.kind !== 'sport') arm.add(custom.copy('SwingRail'));
+  } else {
+    classicSuspension(sliders, forks, arm, spec, rake);
+    pivot(forks, crown);
+    pivot(sliders, wheels[0].position);
+    pivot(arm, wheels[1].position);
+  }
+  const shocks = (spec.street ? [-1, 1] : [0]).map((k) => shock(gear, k, custom));
   const anchor = new V(),
     end = new V();
   const armAngle = Math.atan2(hinge.z - REAR, hinge.y - RADIUS);
-  function articulate(sprung) {
+  function articulate(sprung, steer = 0) {
     // The fork telescopes between the ground-fixed axle and the moving upper clamp.
     sprung.updateMatrix();
     forks.position.copy(crown).applyMatrix4(sprung.matrix);
     const angle = Math.atan2(forks.position.z - FRONT, forks.position.y - RADIUS);
     sliders.rotation.x = forks.rotation.x = angle - Math.atan(rake);
+    if (steer || wheels[0].rotation.y) {
+      wheels[0].rotation.order = 'YXZ';
+      wheels[0].rotation.y = sliders.rotation.y = forks.rotation.y = steer;
+    }
     anchor.copy(hinge).applyMatrix4(sprung.matrix);
     arm.rotation.x = Math.atan2(anchor.z - REAR, anchor.y - RADIUS) - armAngle;
     for (const { coil, lower, upper } of shocks) {

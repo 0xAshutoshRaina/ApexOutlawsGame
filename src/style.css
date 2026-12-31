@@ -375,6 +375,15 @@ h1:before {
 .help #details {
   line-height: 1.35;
 }
+.fightTip {
+  margin: 0.65em 0.8em 0;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+#details .fightTip b:first-child {
+  color: #ffd15b;
+}
 .help h1 {
   font-size: 3cqw;
   margin-bottom: 1cqw;
@@ -404,7 +413,7 @@ table {
 }
 th,
 td {
-  padding: 0.29cqw 1cqw;
+  padding: 0.22cqw 1cqw;
   border-bottom: 1px solid #fff2;
 }
 th {
@@ -592,6 +601,24 @@ tr:nth-child(even) {
   font-size: 0.78cqw;
   letter-spacing: 0.05em;
   white-space: nowrap;
+}
+.name.opening,
+#weapon.opening,
+.touch #ridePad #touchPunch.opening:not(.pressed) {
+  color: var(--dark);
+  background: #ffd15b;
+  text-shadow: none;
+}
+#weapon.opening svg {
+  color: inherit;
+}
+.name.danger,
+#callout.danger {
+  background: #ae2814ed;
+  color: #fff;
+}
+#callout.danger {
+  padding: 0.3em 0.8em;
 }
 #flash {
   background: radial-gradient(ellipse at center, transparent 48%, #f21912 105%);

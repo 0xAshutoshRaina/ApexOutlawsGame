@@ -243,6 +243,39 @@ test('human strikes share contact, theft, recoil and a dodge with no health pool
   assert.equal(b.hp, undefined);
 });
 
+test('a timed multiplayer strike throws the defender on both clients and only that seat recovers', () => {
+  const m = new Match(names.slice(0, 2), settings, 41);
+  advance(m, 3 * TICK_RATE);
+  const [a, b] = m.riders;
+  Object.assign(a, { x: -0.59, speed: 135 });
+  Object.assign(b, { x: 0.59, speed: 135 });
+  m.input(1, { seq: 1, strike: 'kick', buttons: GAS });
+  m.input(0, { seq: 1, buttons: GAS });
+  advance(m, 21);
+  const [left, right] = snapshot(m);
+  assert.ok(a.crash && !b.crash);
+  assert.deepEqual(left.actors, right.actors);
+  assert.ok(right.actors[0].crash && right.actors[0].fallSide === -1);
+  assert.match(left.message, /knocked you off/);
+  assert.match(right.message, /Perfect hit/);
+  assert.equal(m.seats[1].knockouts, 0);
+  advance(m, 3 * TICK_RATE);
+  assert.ok(!a.crash && a.immune && b.s > a.s);
+});
+
+test('simultaneous unarmed strikes deflect without a grid-order advantage', () => {
+  const m = new Match(names.slice(0, 2), settings, 41);
+  advance(m, 3 * TICK_RATE);
+  for (const [slot, p] of m.riders.entries()) {
+    Object.assign(p, { x: slot ? 0.59 : -0.59, speed: 125 });
+    m.input(slot, { seq: 1, strike: 'punch', buttons: GAS });
+  }
+  advance(m, 16);
+  assert.ok(m.riders.every((p) => !p.crash));
+  assert.ok(m.riders[0].shove < 0 && m.riders[1].shove > 0);
+  assert.ok(m.seats.every((seat) => seat.message === 'Clash'));
+});
+
 test('a downed rider recovers while the field keeps moving, and only the pursued rider can be busted', () => {
   const m = new Match(names.slice(0, 2), settings, 71);
   advance(m, 3 * TICK_RATE);

@@ -118,15 +118,23 @@ function resize() {
   if (game.paused && game.ready) draw(0);
   return label;
 }
-// Keep grid slot, paint and rider geometry identical on every machine. Only the camera,
-// HUD, mirrors and reflection layers move to the local player's slot.
-export function followRider(slot) {
+function reflectable(obj) {
+  if (!obj.userData.road && !obj.userData.detail) obj.layers.enable(1);
+}
+
+// A human's bike, paint and number must look the same from every seat.
+export function followRider(slot, humans = slot + 1) {
   const local = game.actors[slot];
-  for (const a of game.actors) {
+  for (const [index, a] of game.actors.entries()) {
     a.name = a.defaultName;
-    a.human = a === local;
+    a.human = index < humans;
     a.tag.hidden = true;
-    const { model } = a;
+    const model = a.modelFor(a.human);
+    if (model !== a.model) {
+      a.model?.root.removeFromParent();
+      a.model = model;
+      if (!model.root.parent) scene.add(model.root);
+    }
     model.distant.visible = a !== local;
     for (const group of [model.lean, model.rider]) {
       group.traverse((m) => {
@@ -276,6 +284,10 @@ function setup(modules, gl) {
   }
   mat.rail.side = T.DoubleSide;
   mat.visor.side = T.DoubleSide;
+  // Neutralize the aggregate so the Blender cliff, snow and arch pigments supply the colour.
+  mat.strata = mat.rock.clone();
+  mat.strata.color.setRGB(5.4, 6.8, 8);
+  mat.strata.vertexColors = true;
   mat.shadow = new T.MeshBasicMaterial({
     map: mat.soft,
     color: 0x090713,
@@ -294,13 +306,24 @@ function setup(modules, gl) {
     tag.hidden = true;
     tag.style.setProperty('--color', '#' + color.toString(16).padStart(6, '0'));
     $('names').append(tag);
+    let rivalModel, playerModel;
+    function makeModel(human) {
+      const model = bike(color, fit, human);
+      model.root.traverse(reflectable);
+      roadProbe?.include(model.root);
+      return model;
+    }
     return {
       id,
       name,
       defaultName: name,
       fit,
       tag,
-      model: bike(color, fit),
+      modelFor(human) {
+        if (this.model && !this.model.custom) return this.model;
+        if (human) return (playerModel ??= makeModel(true));
+        return (rivalModel ??= makeModel(false));
+      },
       skill: rivalSkill(id)
     };
   }
@@ -310,12 +333,10 @@ function setup(modules, gl) {
   game.actors = [game.player, ...game.rivals, game.cop];
   game.traffic = fleet.map((_, i) => vehicle(i));
   initParticles();
-  scene.traverse((obj) => {
-    if (!obj.userData.road && !obj.userData.detail) obj.layers.enable(1);
-  });
+  scene.traverse(reflectable);
+  followRider(0);
   // A change in light count recompiles every lit shader mid-pursuit while the server keeps racing.
   scene.add(game.cop.model.spill);
-  followRider(0);
   if (!touch && hdr) roadProbe = createRoadProbe();
   resize();
   game.ready = true;

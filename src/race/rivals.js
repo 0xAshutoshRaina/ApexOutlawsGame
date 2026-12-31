@@ -1,23 +1,46 @@
 import { game } from '../state.js';
-import { abs, clamp, sin, ease, FINISH, ROAD, RIDER_LINE, CONTACT_PHASE } from '../config.js';
-import { swing } from './combat.js';
+import { abs, clamp, sin, ease, FINISH, ROAD, RIDER_LINE } from '../config.js';
+import { FIGHT_SPEED, gapAtImpact, swing } from './combat.js';
 import { timers, updateCrash, resetActor, makeRoom } from './player.js';
 import { heading, bendAhead, difficulty } from '../tracks.js';
 import { passingLane } from './recovery.js';
 
 // AI
-function fightPlayer(a, dt, race) {
-  const { player } = race;
-  const lateral = player.x - a.x;
-  if (abs(lateral) > 2.5 || abs(player.s - a.s) > 3 || player.crash || player.immune) return;
-  a.attackIn = Math.max(0, a.attackIn - dt);
-  if (a.attackIn || a.swing) return;
-  const duration = 0.47;
-  const closing = ((player.speed - a.speed) * duration * CONTACT_PHASE) / 3.6;
-  const reach = a.weapon ? 2.1 : 0.74;
-  if (abs(player.s - a.s + closing) > reach || (!a.weapon && abs(lateral) > 1.73)) return;
-  swing(a, 'punch', Math.sign(lateral) || 1, duration, player, race);
-  a.attackIn = 2 + race.random() * 2;
+function fight(a, race, level) {
+  if (a.attackIn || a.swing || a.wobble || a.speed < FIGHT_SPEED) return;
+  const { player, actors } = race;
+  const gap = abs(player.s - a.s);
+  let target = player;
+  if (gap > 3.5) {
+    // Contest a close pass in the visible pack, not a distant off-screen elimination.
+    if (gap > 24 || race.clock < 6 || (a.skill < 0.5 && !a.weapon)) return;
+    target = actors.find(
+      (b) =>
+        !b.human &&
+        b !== race.cop &&
+        b.active &&
+        !b.crash &&
+        b.s > a.s &&
+        b.s < a.s + 2 &&
+        a.speed > b.speed + 3 &&
+        abs(a.x - b.x) < 1.65
+    );
+  }
+  if (!target?.active || target.crash || target.immune || target.speed < FIGHT_SPEED) return;
+  const lateral = target.x - a.x;
+  // Leave room to beat a rider with a fast pass. Less skilled riders need more time to line up.
+  const reaction = a.skill + level.aggression;
+  if (abs(target.speed - a.speed) > 9 + 10 * reaction) return;
+  if (abs(lateral) > (a.weapon ? 2.25 : 1.65) || abs(target.s - a.s) > 1.85) return;
+  const type =
+    a.weapon || target.weapon ? 'punch' : target.s < a.s ? 'backhand' : a.skill > 0.5 ? 'kick' : 'punch';
+  // Show the wind-up before contact. A rider can swerve or beat the swing with a faster counter.
+  const duration = (type === 'backhand' ? 0.78 : a.weapon ? 1.03 : 0.95) - 0.17 * level.aggression;
+  const lead = gapAtImpact(a, target, duration);
+  if (abs(lead) > (a.weapon ? 1.02 : 0.56)) return;
+  if (actors.some((b) => b.active && !b.human && b.swing?.target === target)) return;
+  swing(a, type, Math.sign(lateral) || 1, duration, target, race);
+  a.attackIn = 2.6 + 1.6 * race.random() - level.aggression;
 }
 
 function ai(a, dt, race = game) {
@@ -35,18 +58,30 @@ function ai(a, dt, race = game) {
     updateCrash(a, dt, race);
     return;
   }
+  a.attackIn = Math.max(0, a.attackIn - dt);
   const gap = player.s - a.s;
-  const band = clamp(gap * 0.28, -25, 26) * (race.endless ? 1 : clamp((FINISH - a.s) / 650, 0, 1));
-  const pace =
-    162 + 34 * a.skill + race.wallet.Engine * 11 + level.pace + band + sin(race.clock * 0.59 + a.id) * 6;
-  const limit = bendAhead(a.s, course).limit * (0.85 + 0.22 * a.skill) + level.pace;
-  const target = Math.min(limit, pace);
+  const engine = race.wallet.Engine;
+  const assist = race.endless ? 1 : clamp((FINISH - a.s) / 450, 0, 1);
+  const band = clamp(gap * 0.5, -26, 42) * assist;
+  const pace = 167 + 32 * a.skill + 13 * engine + level.pace * 0.55 + sin(race.clock * 0.59 + a.id) * 6;
+  const limit = bendAhead(a.s, course).limit * (0.91 + 0.155 * a.skill) + 4 + level.pace * 0.2 + 2 * engine;
+  // Riders behind a fast line can carry more speed through the bend, never beyond their own pace.
+  const follow = clamp(gap / 42, 0, 1) * assist;
+  const corner = limit + Math.max(0, player.speed - limit) * follow;
+  const target = Math.min(corner, pace) + band;
   a.speed = clamp(a.speed + clamp(target - a.speed, -58, 25 + 10 * a.skill) * dt, 0, 275);
   const line = clamp((heading(a.s + 26, course) - heading(a.s, course)) * 2, -0.35, 0.35);
   let lane = ROAD * (line + sin(a.s / 61 + a.id * 2.41) * 0.5);
-  if (abs(gap) < 13 && a.skill + level.aggression > 1.06 && !player.crash) {
-    const flank = abs(player.x) > RIDER_LINE - 1.55 ? -Math.sign(player.x) : a.x >= player.x ? 1 : -1;
-    lane = player.x + flank * (gap < -5 ? 0.56 : a.attackIn < 0.6 || a.swing ? 1.29 : 1.54);
+  if (a.swing && !a.swing.resolved) {
+    // Commit to the attack instead of following a late dodge across the road.
+    lane = a.x;
+  } else if (abs(gap) < 13 && !player.crash && (player.weapon || a.skill + level.aggression > 0.95)) {
+    const ready = a.attackIn < 0.6;
+    const challenge = ready && a.skill + level.aggression > 1.42 && player.cooldown > 0.16;
+    let spacing = ready ? (a.weapon ? 1.86 : 1.26) : 1.68;
+    if (player.weapon && !challenge) spacing = player.weapon === 'Chain' ? 3 : 2.55;
+    const flank = abs(player.x) > RIDER_LINE - spacing ? -Math.sign(player.x) : a.x >= player.x ? 1 : -1;
+    lane = player.x + flank * spacing;
   }
   let avoiding = false;
   for (const car of race.traffic) {
@@ -63,6 +98,17 @@ function ai(a, dt, race = game) {
   }
   if (player.crash && gap > -4 && gap < 36) {
     lane = passingLane(player, a.x, 1.45, RIDER_LINE);
+    avoiding = true;
+  }
+  if (
+    !avoiding &&
+    player.swing?.target === a &&
+    !a.swing &&
+    a.skill + level.aggression > 1.04 &&
+    player.swing.elapsed > 0.16 - level.aggression * 0.07 &&
+    !player.swing.resolved
+  ) {
+    lane = a.x + player.swing.side * 1.4;
     avoiding = true;
   }
   if (!avoiding) {
@@ -89,7 +135,7 @@ function ai(a, dt, race = game) {
     a.active = false;
     return;
   }
-  fightPlayer(a, dt, race);
+  if (!avoiding) fight(a, race, level);
 }
 
 export { ai };

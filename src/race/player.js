@@ -1,7 +1,7 @@
 import { game, callout, inGame } from '../state.js';
 import { clamp, abs, sin, ROAD, ease, RAIL_CONTACT } from '../config.js';
 import { driftSpeed, route } from '../tracks.js';
-import { RECOVERY_TIME, RIVAL_FALL_TIME, SLIDE_TIME } from './recovery.js';
+import { fallSide, RECOVERY_TIME, RIVAL_FALL_TIME, SLIDE_TIME } from './recovery.js';
 import { restMotion, playerFit, patrolFit, rivalFits } from './motion.js';
 import { GAS, BRAKE, LEFT, RIGHT, LEAN_LEFT, LEAN_RIGHT, NITRO, readControls } from './controls.js';
 
@@ -59,8 +59,9 @@ export function makeRoom(a, dt, p = game.player) {
   a.x = clamp(a.x + side * push, -RAIL_CONTACT, RAIL_CONTACT);
 }
 
-function crash(a, race = game) {
+function crash(a, race = game, impactSide = 0) {
   if (a.crash || a.immune) return;
+  a.fallSide = fallSide(a.x, impactSide);
   a.weapon = null;
   a.nitro = false;
   a.swing = null;
@@ -72,20 +73,17 @@ function crash(a, race = game) {
   a.shove = 0;
   a.drift = 0;
   a.scraping = false;
-  if (race.emit) for (let i = 0; i < 11; i++) race.emit(a, 'debris');
-  race.sound?.('crash');
+  // Two bots can knock each other down without crediting or shaking a human's seat.
+  if (race?.emit) for (let i = 0; i < 11; i++) race.emit(a, 'debris');
+  race?.sound?.('crash');
   if (a.human) {
-    a.fallSide = a.x > 0 ? -1 : 1;
     a.slideSpeed = a.speed;
     race.shake = 0.4;
     race.flash = 0.85;
     callout(race, 'Rider down', SLIDE_TIME);
-  } else if (a === race.cop) {
+  } else if (a === race?.cop) {
     race.cop.heat = 0;
     callout(race, 'Police evaded');
-  } else {
-    race.knockouts++;
-    callout(race, a.name + (race.endless || race.online ? ' down' : ' down  +$100'));
   }
 }
 function updateCrash(a, dt, race = game) {
@@ -109,10 +107,10 @@ function updateCrash(a, dt, race = game) {
   a.immune = 2 + race.wallet.Armor * 0.5;
   callout(race, `Back on track  /  Shield ${a.immune}s`, 1.4);
 }
-function takeHit(side, race = game, kick = false, armed = false) {
+function takeHit(side, race = game, kick = false) {
   const p = race.player;
   const force = 1 - 0.1 * race.wallet.Armor;
-  p.speed *= 1 - (armed ? 0.19 : 0.09) * force;
+  p.speed *= 1 - 0.09 * force;
   p.shove = side * (kick ? 1.5 : 0.39) * force;
   race.flash = 0.72;
   race.shake = 0.24;

@@ -3,7 +3,7 @@ import { mesh, group, shell, sidePanel, oval, piping, tube, bake } from './geome
 import { graphic, lacquer } from './finishes.js';
 import { PI } from '../config.js';
 
-function policeMark() {
+export function policeMark() {
   const map = graphic((c) => {
     c.fillStyle = '#111c2e';
     c.fillRect(0, 0, 512, 512);
@@ -19,7 +19,15 @@ function policeMark() {
   return new T.MeshStandardMaterial({ map, roughness: 0.38, emissiveMap: map, emissive: 0x414765 });
 }
 
-export function patrolKit(frame, lean, paint) {
+export function patrolKit(frame, lean, paint, custom) {
+  const spill = new T.PointLight(0x126eff, 0, 4.8);
+  if (custom) {
+    frame.add(custom.copy('PatrolCases'));
+    const blue = custom.copy('StrobeBlue', { Strobe: mat.blue });
+    const red = custom.copy('StrobeRed', { Strobe: mat.tail });
+    lean.add(blue, red);
+    return { lamps: [blue, red], spill };
+  }
   const blue = lacquer(0x102445);
   const badge = policeMark();
   const { black, gunmetal, steel, rubber } = mat;
@@ -163,6 +171,5 @@ export function patrolKit(frame, lean, paint) {
     bake(bank);
     bank.children[0].castShadow = false;
   }
-  const spill = new T.PointLight(0x126eff, 0, 4.8);
   return { lamps: banks, spill };
 }

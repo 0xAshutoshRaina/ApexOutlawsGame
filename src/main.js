@@ -1,6 +1,7 @@
 import { inGame, game, touch } from './state.js';
 import { simulation, resetRace } from './race/simulation.js';
 import { draw, setup, resize, prepareCourse } from './render/renderer.js';
+import { loadAssets } from './render/assets.js';
 import { route } from './tracks.js';
 import { note, fail, $ } from './ui/dom.js';
 import { save, persistent, toggleResolution } from './storage.js';
@@ -132,7 +133,8 @@ const modules =
     import('three/addons/postprocessing/OutputPass.js'),
     import('three/addons/utils/BufferGeometryUtils.js'),
     import('three/addons/postprocessing/ShaderPass.js'),
-    import('three/addons/shaders/FXAAShader.js')
+    import('three/addons/shaders/FXAAShader.js'),
+    loadAssets()
   ]);
 if (gl)
   modules.catch(() =>

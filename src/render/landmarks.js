@@ -1,6 +1,7 @@
 import { T, geo, mat } from './device.js';
+import { batch, kit } from './assets.js';
 import { PI, sin, cos } from '../config.js';
-import { heading } from '../tracks.js';
+import { heading, route } from '../tracks.js';
 import { bake, group, hot, mesh, oval, piping, roadPoint, standard, tube } from './geometry.js';
 
 const offsets = {
@@ -52,7 +53,7 @@ function cableY(x) {
   return 11.8 + 0.009 * x * x;
 }
 
-export function createLandmarks() {
+function classicLandmarks() {
   const ivory = standard(0xf5edda, 0.53),
     red = standard(0xcd3827, 0.36, 0.32);
   const iron = standard(0x303c49, 0.41, 0.58),
@@ -248,7 +249,7 @@ export function createLandmarks() {
 
   const models = { lighthouse, turbines, lookout, waterTower, gondolas, wheel, crane };
   const cache = new Map();
-  return (chunk, begin, name) => {
+  return (name) => {
     if (!cache.has(name)) {
       const root = new T.Group();
       const body = group(root);
@@ -259,7 +260,106 @@ export function createLandmarks() {
       });
       cache.set(name, root);
     }
-    const model = cache.get(name).clone();
+    return cache.get(name).clone();
+  };
+}
+
+function wheelPods(rim, source) {
+  const radius = 12.72;
+  const pods = new T.InstancedMesh(source.geometry, source.material, 16);
+  pods.name = source.name;
+  pods.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  // A first-frame bound would rotate off centre with the rim.
+  pods.boundingSphere = new T.Sphere(new T.Vector3(), radius + 3);
+  rim.add(pods);
+  const pins = Array.from({ length: pods.count }, (_, i) => {
+    const a = (2 * PI * i) / pods.count;
+    return new T.Vector3(radius * cos(a), radius * sin(a), 0);
+  });
+  // Each pin moves with the rim, but gravity keeps the cabins level.
+  const matrix = new T.Matrix4();
+  function level(angle) {
+    matrix.makeRotationZ(-angle);
+    pins.forEach((pin, i) => pods.setMatrixAt(i, matrix.setPosition(pin)));
+    pods.instanceMatrix.needsUpdate = true;
+  }
+  level(0);
+  return level;
+}
+
+function landmarkKit(parts, name) {
+  const root = new T.Group();
+  function add(source, x = 0, y = 0, z = 0) {
+    const part = source.clone();
+    part.position.set(x, y, z);
+    root.add(part);
+    return part;
+  }
+  if (name === 'lighthouse') {
+    add(parts.Lighthouse);
+    add(parts.Beacon, 0, 20).userData.sweep = true;
+  } else if (name === 'turbines') {
+    const towers = [];
+    for (let i = 0; i < 3; i++) {
+      const x = i === 1 ? -28 : -i * 5;
+      const y = 21 + i * 3;
+      const z = -29 * i;
+      towers.push(new T.Matrix4().makeScale(1, y / 21, 1).setPosition(x, 0, z));
+      const blades = add(parts.WindRotor, x, y, z + 2.42);
+      blades.userData.rotor = 0.82 - i * 0.08;
+      blades.userData.phase = i * 1.8;
+    }
+    batch(parts.WindTower, towers, root);
+  } else if (name === 'lookout') {
+    add(parts.Lookout);
+    add(route.biome === 'alpine' ? parts.SnowRoof : parts.FireRoof);
+  } else if (name === 'waterTower') {
+    add(parts.TankFrame);
+    add(route.biome === 'forest' ? parts.CedarTank : parts.CanyonTank);
+  } else if (name === 'gondolas') {
+    add(parts.CableLift);
+    for (const side of [-1, 1]) add(parts.CableCar).userData.cable = side;
+  } else if (name === 'wheel') {
+    add(parts.Quay);
+    add(parts.WheelFrame);
+    const rim = add(parts.WheelRim, 0, 16.7);
+    rim.userData.rotor = 0.113;
+    rim.userData.levelPods = wheelPods(rim, parts.WheelPod);
+  } else if (name === 'crane') {
+    add(parts.Quay);
+    add(parts.Crane);
+  } else {
+    throw Error(`Unknown landmark: ${name}`);
+  }
+  root.traverse((part) => {
+    if (part.isMesh) part.castShadow = part.receiveShadow = part.material.emissive.getHex() === 0;
+  });
+  return root;
+}
+
+export function createLandmarks() {
+  const parts = kit('structures', [
+    'Lighthouse',
+    'Beacon',
+    'WindTower',
+    'WindRotor',
+    'Lookout',
+    'FireRoof',
+    'SnowRoof',
+    'TankFrame',
+    'CedarTank',
+    'CanyonTank',
+    'CableLift',
+    'CableCar',
+    'Quay',
+    'WheelFrame',
+    'WheelRim',
+    'WheelPod',
+    'Crane'
+  ]);
+  const build = parts ? (name) => landmarkKit(parts, name) : classicLandmarks();
+  return (chunk, begin, name) => {
+    const model = build(name);
     const s = begin + 109;
     model.position.copy(roadPoint(s, offsets[name]));
     model.rotation.y = heading(s) + (name === 'gondolas' ? 0 : -Math.sign(offsets[name]) * 0.22);
@@ -269,7 +369,10 @@ export function createLandmarks() {
       chunk.userData.animate = (time) => {
         for (const part of moving) {
           const { rotor, phase = 0, sweep, cable } = part.userData;
-          if (rotor) part.rotation.z = phase + time * rotor;
+          if (rotor) {
+            part.rotation.z = phase + time * rotor;
+            part.userData.levelPods?.(part.rotation.z);
+          }
           if (sweep) part.rotation.y = time * 1.8;
           if (cable) {
             const x = 21 * sin(time * 0.23 + begin) * cable;

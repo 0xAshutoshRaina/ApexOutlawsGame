@@ -3,6 +3,7 @@ import { PI, sin } from '../config.js';
 import { WEAPON_LENGTH } from '../race/rider-pose.js';
 import { graphic, lacquer, hideFinish } from './finishes.js';
 import { mesh, shell, sculpt, tube, oval, group, piping, bake, sidePanel } from './geometry.js';
+import { bikeKit } from './player-assets.js';
 
 // Endpoints are at -/+ 0.5 so the same fitted sleeves work through the entire reach.
 function garment(profile, depth) {
@@ -23,6 +24,7 @@ function garment(profile, depth) {
 }
 
 export function riderGeometries() {
+  if (bikeKit()) return {};
   return {
     sleeve: garment(
       [
@@ -457,22 +459,69 @@ function boot(rider, k, trim) {
   return shoe;
 }
 
-export function riderRig(root, spec) {
+function fittedLimb(rider, k, spec, custom) {
+  const { copy, suit } = custom;
+  const bones = custom.limbs();
+  const joint = (material, x, y, z) => {
+    const part = copy('Joint', { Leather: material });
+    part.scale.set(x, y, z);
+    return part;
+  };
+  const shoulder = joint(spec.street ? mat.leather : suit, 0.088, 0.096, 0.106);
+  const elbow = joint(mat.black, 0.076, 0.08, 0.079);
+  const hip = joint(mat.leather, 0.107, 0.104, 0.115);
+  const knee = joint(mat.black, 0.085, 0.088, 0.091);
+  const armor = copy('ShoulderGuard');
+  const pad = copy('KneeSlider');
+  const glove = copy('Glove');
+  const shoe = copy('Boot');
+  armor.scale.x = glove.scale.x = shoe.scale.x = k;
+  // Bands inherit the IK stretch. Their range along each normalized limb is fixed.
+  function strap(bone, start, end, radius, material) {
+    const band = copy('Strap', { Suit: material });
+    band.scale.set(radius, end - start, radius);
+    band.position.y = (start + end - 1) / 2;
+    bone.add(band);
+    return band;
+  }
+  const band = strap(
+    bones[0],
+    0.37,
+    spec.police ? 0.51 : 0.446,
+    0.098 / 0.092,
+    spec.street ? suit : mat.white
+  );
+  const cuff = strap(bones[1], 0.64, 0.756, 0.073 / 0.076, suit);
+  const shin = strap(bones[3], 0.28, 0.34, 0.094 / 0.079, spec.police ? mat.gunmetal : suit);
+  rider.add(...bones, shoulder, armor, elbow, hip, knee, pad, glove, shoe);
+  return { k, bones, shoulder, armor, elbow, cuff, band, hip, knee, pad, shin, glove, shoe };
+}
+
+export function riderRig(root, spec, custom) {
   const pilot = group(root),
     body = group(pilot),
     rider = group(pilot);
-  const trim = hideFinish(spec.police ? 0x243957 : spec.color);
-  const sleeve = mat.garment.clone();
-  sleeve.color.copy(spec.street ? mat.garment.color : trim.color);
-  jacket(body, trim, spec);
+  const trim = custom ? custom.suit : hideFinish(spec.police ? 0x243957 : spec.color);
+  let sleeve;
+  if (custom) body.add(custom.torso);
+  else {
+    sleeve = mat.garment.clone();
+    sleeve.color.copy(spec.street ? mat.garment.color : trim.color);
+    jacket(body, trim, spec);
+  }
   const head = group(body);
   head.position.set(0, 0.657, -0.061);
-  helmet(head, spec);
+  if (custom) head.add(custom.helmet);
+  else helmet(head, spec);
   const footShadow = mesh(root, geo.plane, mat.shadow);
   footShadow.rotation.x = -PI / 2;
   footShadow.visible = false;
   const limbs = [];
   for (const k of [-1, 1]) {
+    if (custom) {
+      limbs.push(fittedLimb(rider, k, spec, custom));
+      continue;
+    }
     const upper = spec.street ? mat.leather : trim;
     const bones = [
       mesh(rider, geo.sleeve, sleeve),
@@ -494,14 +543,17 @@ export function riderRig(root, spec) {
     for (const m of bones) m.castShadow = m.receiveShadow = true;
     limbs.push({ k, bones, shoulder, armor, elbow, cuff, band, hip, knee, pad, shin, glove, shoe });
   }
-  const weapon = new T.InstancedMesh(geo.link, mat.steel, 16);
+  const weapon = new T.InstancedMesh(custom ? custom.link : geo.link, mat.steel, 16);
   weapon.instanceMatrix.setUsage(T.DynamicDrawUsage);
   weapon.frustumCulled = false;
   rider.add(weapon);
-  const club = group(rider);
-  tube(club, mat.black, [-0.08, 0, 0], [0.19, 0, 0], 0.032);
-  tube(club, mat.gold, [0.19, 0, 0], [0.72, 0, 0], 0.052);
-  tube(club, mat.steel, [0.68, 0, 0], [WEAPON_LENGTH.Club, 0, 0], 0.056);
-  bake(club);
+  const club = custom ? custom.copy('Club') : group(rider);
+  if (custom) rider.add(club);
+  else {
+    tube(club, mat.black, [-0.08, 0, 0], [0.19, 0, 0], 0.032);
+    tube(club, mat.gold, [0.19, 0, 0], [0.72, 0, 0], 0.052);
+    tube(club, mat.steel, [0.68, 0, 0], [WEAPON_LENGTH.Club, 0, 0], 0.056);
+    bake(club);
+  }
   return { rider: pilot, extremities: rider, body, head, footShadow, limbs, weapon, club };
 }

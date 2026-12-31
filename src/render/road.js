@@ -9,6 +9,7 @@ import { SCENERY_LAYER } from './reflections.js';
 import { createLandmarks } from './landmarks.js';
 import { game } from '../state.js';
 import { TILE_LENGTH } from './water.js';
+import { createRoadKit } from './road-kit.js';
 
 let finish, buildChunk;
 const worldChunks = new Map();
@@ -68,17 +69,17 @@ function roadSign(type) {
   map.wrapS = map.wrapT = T.ClampToEdgeWrapping;
   return new T.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.24 });
 }
-// Keep a rolling four-chunk window; only generated strips and instance buffers are chunk-owned.
+// Cloned props retain their shared glTF buffers when a section leaves the rolling window.
 function roadWindow(s, reset = false) {
   const first = Math.floor((s - 30) / SECTION) * SECTION;
   const end = first + 4 * SECTION;
   for (const [begin, chunk] of worldChunks) {
     if (!reset && begin >= first && begin < end) continue;
     scene.remove(chunk);
-    for (const m of chunk.children) {
+    chunk.traverse((m) => {
       if (m.isInstancedMesh) m.dispose();
       if (m.userData.chunkGeometry) m.geometry.dispose();
-    }
+    });
     worldChunks.delete(begin);
   }
   for (let begin = first; begin < end; begin += SECTION) {
@@ -121,18 +122,13 @@ function track() {
     crossing = createCrossings(),
     landmark = createLandmarks(),
     post = new T.CylinderGeometry(0.08, 0.1, 1, 7);
-  buildChunk = (begin) => {
-    const { biome } = route;
-    const layout = sectionLayout(begin);
+  const banner = finishBanner();
+  const roadKit = createRoadKit(signs, banner, centerPaint, railAO);
+
+  function originalRoad(chunk, begin, layout, instances, shoulder, ground, biome) {
     const { span } = layout;
     const poleGap = (i) => underSpan(span, i) || (layout.landmark && i === 90);
-    const city = biome === 'city',
-      desert = biome === 'desert',
-      alpine = biome === 'alpine';
-    const shoulder = city ? scenery.concrete : alpine ? scenery.snow : desert ? scenery.sand : mat.dirt;
-    const ground = city || alpine || desert ? shoulder : mat.grass;
-    const rand = randomSource(913 + begin * 271);
-    const chunk = group(scene);
+    const city = biome === 'city';
     const sections = new Map();
     function section(s) {
       if (!sections.has(s)) {
@@ -209,20 +205,6 @@ function track() {
       ribbon(r - 0.075, r + 0.075, 0.77, 0.77, metal);
       if (city) ribbon(r - 0.071, r + 0.071, 0.784, 0.784, side === 1 ? scenery.pink : scenery.aqua);
     }
-    function instances(geometry, material, items, shadow = true) {
-      if (!items.length) return;
-      const m = new T.InstancedMesh(geometry, material, items.length);
-      m.receiveShadow = true;
-      items.forEach(([s, x, y, w, h, d = w, rot = 0], i) => {
-        dummy.position.copy(roadPoint(s, x, y));
-        dummy.scale.set(w, h, d);
-        dummy.rotation.y = rot;
-        dummy.updateMatrix();
-        m.setMatrixAt(i, dummy.matrix);
-      });
-      m.castShadow = shadow;
-      chunk.add(m);
-    }
     const posts = [],
       poles = [],
       arms = [],
@@ -267,10 +249,6 @@ function track() {
     instances(geo.box, metal, reflectors);
     instances(geo.box, marker, markers, false);
     instances(geo.box, stud, studs, false);
-    scenery.populate(biome, begin, instances, rand, layout);
-    if (span)
-      crossing(chunk, begin, biome, span, (rocks) => instances(scenery.stone, scenery.sandstone, rocks));
-    if (layout.landmark) landmark(chunk, begin, layout.landmark);
     instances(post, bark, poles);
     instances(geo.box, bark, arms);
     const lines = [];
@@ -298,6 +276,37 @@ function track() {
       wires.userData.chunkGeometry = true;
       chunk.add(wires);
     }
+  }
+
+  buildChunk = (begin) => {
+    const chunk = group(scene);
+    const { biome } = route;
+    const layout = sectionLayout(begin);
+    const { span } = layout;
+    const shoulder =
+      { city: scenery.concrete, alpine: scenery.snow, desert: scenery.sand }[biome] ?? mat.dirt;
+    const ground = shoulder === mat.dirt ? mat.grass : shoulder;
+    const rand = randomSource(913 + begin * 271);
+    function instances(geometry, material, items, shadow = true) {
+      if (!items.length) return;
+      const m = new T.InstancedMesh(geometry, material, items.length);
+      m.receiveShadow = true;
+      items.forEach(([s, x, y, w, h, d = w, rot = 0], i) => {
+        dummy.position.copy(roadPoint(s, x, y));
+        dummy.scale.set(w, h, d);
+        dummy.rotation.y = rot;
+        dummy.updateMatrix();
+        m.setMatrixAt(i, dummy.matrix);
+      });
+      m.castShadow = shadow;
+      chunk.add(m);
+    }
+    if (roadKit) roadKit.populate(chunk, begin, layout, scenery, shoulder, ground, biome);
+    else originalRoad(chunk, begin, layout, instances, shoulder, ground, biome);
+    scenery.populate(biome, begin, instances, rand, layout);
+    if (span)
+      crossing(chunk, begin, biome, span, (rocks) => instances(scenery.stone, scenery.sandstone, rocks));
+    if (layout.landmark) landmark(chunk, begin, layout.landmark);
     chunk.traverse((obj) => {
       if (obj.userData.road) return;
       obj.layers.enable(1);
@@ -305,8 +314,22 @@ function track() {
     });
     return chunk;
   };
-  finish = group(scene);
+  if (roadKit) {
+    finish = roadKit.finish;
+    scene.add(finish);
+  } else {
+    finish = group(scene);
+    const flag = mesh(finish, geo.plane, banner, 0, 6, 0);
+    const mast = RAIL + 0.33;
+    flag.scale.set(mast * 2, 2.25, 1);
+    for (const x of [-mast, mast])
+      mesh(finish, new T.CylinderGeometry(0.11, 0.11, 7.2, 12), metal, x, 3.5, 0);
+  }
   place(finish, FINISH, 0);
+  finish.traverse((obj) => obj.layers.enable(SCENERY_LAYER));
+}
+
+function finishBanner() {
   const banner = canvasMap(512, (c) => {
     c.fillStyle = '#fff5e2';
     c.fillRect(0, 0, 512, 512);
@@ -321,11 +344,7 @@ function track() {
     c.textAlign = 'center';
     c.fillText('FINISH', 256, 82);
   });
-  const flag = mesh(finish, geo.plane, new T.MeshBasicMaterial({ map: banner, side: T.DoubleSide }), 0, 6, 0);
-  const mast = RAIL + 0.33;
-  flag.scale.set(mast * 2, 2.25, 1);
-  for (const x of [-mast, mast]) mesh(finish, new T.CylinderGeometry(0.11, 0.11, 7.2, 12), metal, x, 3.5, 0);
-  finish.traverse((obj) => obj.layers.enable(SCENERY_LAYER));
+  return new T.MeshBasicMaterial({ map: banner, side: T.DoubleSide });
 }
 
 export { roadWindow, finish, track };

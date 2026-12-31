@@ -1,7 +1,8 @@
 import { $, formatTime } from './dom.js';
 import { game, touch } from '../state.js';
 import { position } from '../race/player.js';
-import { FINISH, clamp, abs, cos, sin, POLICE_COMBAT_SPEED } from '../config.js';
+import { FINISH, clamp, abs, cos, sin, POLICE_COMBAT_SPEED, CONTACT_PHASE, ROAD } from '../config.js';
+import { strikeCue } from '../race/combat.js';
 import { icon } from './menu.js';
 import { camera, V } from '../render/device.js';
 import { bendAhead } from '../tracks.js';
@@ -102,13 +103,27 @@ function hud() {
     $('tips').style.opacity = game.state === 'countdown' || p.crash ? 0 : clamp(10 - game.clock, 0, 1);
   $('counter').textContent =
     game.state === 'countdown' ? Math.ceil(game.countdown) : game.clock < 0.78 ? 'GO!' : '';
-  $('callout').textContent = game.messageTime > 0 ? game.message : '';
+  const fighting = game.state === 'racing' && !p.crash;
+  const threat =
+    fighting &&
+    game.actors.find(
+      (a) => a.active && a.swing?.target === p && a.swing.elapsed < a.swing.duration * CONTACT_PHASE
+    );
+  const cue = fighting && !threat && strikeCue(p, game.actors);
+  weaponLabel.classList.toggle('opening', !!cue);
+  const callout = $('callout');
+  callout.classList.toggle('danger', !!threat);
+  if (threat) {
+    const side = threat.swing.side;
+    callout.textContent = p.x * side > ROAD - 0.8 ? 'Counter!' : `Dodge ${side > 0 ? 'right' : 'left'}`;
+  } else callout.textContent = game.messageTime > 0 && game.clock >= 0.78 ? game.message : '';
   const labels = [];
   for (const a of [...game.rivals, game.cop].sort((a, b) => a.s - b.s)) {
     const tag = a.tag;
     tag.hidden =
       !a.model.root.visible ||
       !a.model.lean.visible ||
+      p.crash > 0 ||
       a.crash > 0 ||
       a.s < p.s - 1.8 ||
       a.s > p.s + 12 ||
@@ -123,6 +138,7 @@ function hud() {
       v.z > 1 ||
       abs(v.x) > 0.94 ||
       v.y > 0.65 ||
+      (touch && callout.textContent && abs(v.x) < 0.48 && v.y > 0.13 && v.y < 0.39) ||
       (game.places && game.online && v.x > 0.45 && v.y > 0.58 - 0.075 * game.places.length) ||
       labels.some((l) => abs(l.x - v.x) < 0.19 && abs(l.y - v.y) < 0.063) ||
       (game.clock < 0.78 && abs(v.x) < 0.19)
@@ -134,8 +150,15 @@ function hud() {
     tag.style.left = 50 + 50 * v.x + '%';
     tag.style.top = 50 - 50 * v.y + '%';
     tag.style.transform = `translate(-50%, -100%) scale(${clamp(1.25 - distance * 0.034, 0.75, 1.15)})`;
-    tag.textContent = `${a.name}${a.weapon ? ' / ' + a.weapon : ''}${a.human ? '' : '  ' + a.hp}`;
+    const opening = a === cue?.target;
+    tag.classList.toggle('opening', opening);
+    tag.classList.toggle('danger', a === threat);
+    tag.textContent = opening
+      ? `${a.name} / ${cue.action}`
+      : `${a.name}${a.weapon ? ' / ' + a.weapon : ''}${a.human ? '' : '  ' + a.hp}`;
   }
+  if (cue && cue.target.tag.hidden && !callout.textContent && game.clock >= 0.78)
+    callout.textContent = `${cue.action}  /  ${cue.target.x < p.x ? 'Left' : 'Right'}`;
   streak.clearRect(0, 0, 1280, 720);
   if (game.impact) {
     const { target, side, time, kick, offset } = game.impact;

@@ -2,6 +2,7 @@ import { T, V, scene, renderer, mat, geo, hdr } from './device.js';
 import { group, mesh, tube, piping, bake, roadPoint } from './geometry.js';
 import { canvasMap } from './textures.js';
 import { clamp } from '../config.js';
+import { bikeKit } from './player-assets.js';
 
 // The gauges, windscreen and mirrors move with the fork, not with the screen.
 function panel(parent, material, x, y, z, w, h, tilt) {
@@ -11,13 +12,18 @@ function panel(parent, material, x, y, z, w, h, tilt) {
   return m;
 }
 
-function instrumentCluster(parent, housing) {
+function instrumentCluster(parent, housing, custom, silver) {
   const screen = canvasMap(512, (c) => c.scale(1, 2.5));
   screen.wrapS = screen.wrapT = T.ClampToEdgeWrapping;
   const c = screen.image.getContext('2d');
-  panel(housing, mat.black, 0, 1.168, -0.495, 0.373, 0.164, -0.45);
-  panel(housing, mat.rotor, 0, 1.17, -0.49, 0.35, 0.146, -0.45);
-  panel(parent, new T.MeshBasicMaterial({ map: screen }), 0, 1.173, -0.485, 0.34, 0.137, -0.45);
+  const display = new T.MeshBasicMaterial({ map: screen });
+  if (custom) {
+    parent.add(custom.copy('Cockpit', { Display: display, RearView: silver, CockpitGlass: screenFinish() }));
+  } else {
+    panel(housing, mat.black, 0, 1.168, -0.495, 0.373, 0.164, -0.45);
+    panel(housing, mat.rotor, 0, 1.17, -0.49, 0.35, 0.146, -0.45);
+    panel(parent, display, 0, 1.173, -0.485, 0.34, 0.137, -0.45);
+  }
   let lastSpeed, lastBoost;
   return (player) => {
     const speed = Math.round(player.speed);
@@ -51,6 +57,7 @@ function instrumentCluster(parent, housing) {
 }
 
 export function screenGeometry() {
+  if (bikeKit()) return null;
   const glass = new T.PlaneGeometry(1, 1, 24, 5);
   const points = glass.attributes.position;
   for (let i = 0; i < points.count; i++) {
@@ -65,6 +72,18 @@ export function screenGeometry() {
   return glass;
 }
 
+function screenFinish() {
+  return new T.MeshPhysicalMaterial({
+    color: 0x43647b,
+    roughness: 0.19,
+    clearcoat: 1,
+    transparent: true,
+    opacity: 0.24,
+    depthWrite: false,
+    side: T.DoubleSide
+  });
+}
+
 function windscreen(parent, housing) {
   const glass = geo.bikeScreen;
   const points = glass.attributes.position;
@@ -72,19 +91,7 @@ function windscreen(parent, housing) {
   for (let i = 0; i <= glass.parameters.widthSegments; i++) {
     rim.push([points.getX(i), points.getY(i), points.getZ(i)]);
   }
-  mesh(
-    parent,
-    glass,
-    new T.MeshPhysicalMaterial({
-      color: 0x43647b,
-      roughness: 0.19,
-      clearcoat: 1,
-      transparent: true,
-      opacity: 0.24,
-      depthWrite: false,
-      side: T.DoubleSide
-    })
-  );
+  mesh(parent, glass, screenFinish());
   piping(housing, mat.black, rim, 0.005);
 }
 
@@ -117,13 +124,7 @@ function mirrorPane(parent, housing, side, material) {
   tube(housing, mat.black, [side * 0.28, 1.033, -0.47], [side * 0.437, 1.173, -0.579], 0.016);
 }
 
-export function cockpit(model) {
-  const rig = group(model.sprung),
-    housing = group(rig);
-  const mirrors = new T.WebGLRenderTarget(512, 144, { type: hdr ? T.HalfFloatType : T.UnsignedByteType });
-  const rear = new T.PerspectiveCamera(53, 512 / 144, 0.15, 900);
-  const silver = new T.MeshBasicMaterial({ map: mirrors.texture, color: 0xd3e1ed, fog: false });
-  const updateDisplay = instrumentCluster(rig, housing);
+function classicHousing(rig, housing, silver) {
   windscreen(rig, housing);
   for (const k of [-1, 1]) {
     mirrorPane(rig, housing, k, silver);
@@ -145,11 +146,22 @@ export function cockpit(model) {
     );
   }
   bake(housing);
+}
+
+export function cockpit(model) {
+  const rig = group(model.sprung);
+  const housing = model.custom ? null : group(rig);
+  const mirrors = new T.WebGLRenderTarget(512, 144, { type: hdr ? T.HalfFloatType : T.UnsignedByteType });
+  const rear = new T.PerspectiveCamera(53, 512 / 144, 0.15, 900);
+  const silver = new T.MeshBasicMaterial({ map: mirrors.texture, color: 0xd3e1ed, fog: false });
+  const updateDisplay = instrumentCluster(rig, housing, model.custom, silver);
+  if (housing) classicHousing(rig, housing, silver);
   rig.visible = false;
   const hidden = [
     model.body,
     ...model.chassis.children.filter((m) => [mat.visor, mat.mirror, mat.tintedScreen].includes(m.material))
   ];
+  if (model.custom) hidden.push(model.custom.windscreen, model.custom.mirrors);
   for (const { bones, armor, elbow, shoulder, band } of model.limbs)
     hidden.push(bones[0], armor, elbow, shoulder, band);
 

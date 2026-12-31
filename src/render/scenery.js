@@ -1,14 +1,20 @@
 import { T, V, geo, mat, mergeGeometries } from './device.js';
+import { kit } from './assets.js';
 import { canvasMap, surface } from './textures.js';
 import { hot, standard, roadPoint } from './geometry.js';
 import { PI, randomSource, sin, cos, VERGE, RAIL } from '../config.js';
 import { hill, heading, SECTION, underSpan } from '../tracks.js';
+import { touch } from '../state.js';
 import { reserveView } from './landmarks.js';
 
 // The texture covers one bough, not a whole tree. Each bough bends away from the trunk.
-function needles(snow) {
+function needles(snow, atlas) {
   const rand = randomSource(438);
   const texture = canvasMap(768, (c, n) => {
+    if (atlas) {
+      c.save();
+      c.scale(7 / 8, 1);
+    }
     c.lineCap = 'round';
     function twig(x, y, u, v, r, color) {
       c.beginPath();
@@ -46,7 +52,26 @@ function needles(snow) {
             side < 0 ? highlight : '#213f34'
           );
         }
-        if (snow && rand() < 0.73) twig(x, v - 3, u, w - 6, 6 + rand() * 6, highlight);
+        if (snow && rand() < 0.73) twig(x, v - 3, u, w - 6, (atlas ? 10 : 6) + rand() * 6, highlight);
+      }
+    }
+    if (atlas) {
+      // The bark strip lets trunks and cutout boughs share a single instanced draw.
+      c.restore();
+      c.clearRect(n * 0.85, 0, n * 0.15, n);
+      c.fillStyle = '#eadfda';
+      c.fillRect((7 * n) / 8, 0, n / 8, n);
+      for (let i = 0; i < 420; i++) {
+        const x = (n * (7 + rand())) / 8,
+          y = rand() * n;
+        twig(
+          x,
+          y,
+          x + rand() * 6 - 3,
+          y - 16 - rand() * 95,
+          1 + rand() * 3,
+          i % 3 ? '#4a373755' : '#fff2da85'
+        );
       }
     }
   });
@@ -119,6 +144,25 @@ function cactus() {
   ]);
 }
 
+function cactusSkin() {
+  const map = canvasMap(128, (c, n) => {
+    c.fillStyle = '#fffbee';
+    c.fillRect(0, 0, n, n);
+    for (let i = 0; i < 8; i++) {
+      const x = (i * n) / 8;
+      c.fillStyle = '#443f2a42';
+      c.fillRect(x + 6, 0, 3, n);
+      for (let y = 4 * (i % 2); y < n; y += 8) {
+        c.fillStyle = '#6f582c';
+        c.fillRect(x, y, 2, 2);
+        c.fillStyle = '#ffffdb';
+        c.fillRect(x + 1, y - 2, 1, 3);
+      }
+    }
+  });
+  return new T.MeshLambertMaterial({ map, vertexColors: true });
+}
+
 function vergeGrass() {
   const rand = randomSource(439);
   const points = [],
@@ -150,9 +194,13 @@ function vergeGrass() {
   return grass;
 }
 
-function glassTower(style) {
+function glassTower(style, atlas) {
   const rand = randomSource(712 + 721 * style);
   const map = canvasMap(512, (c, size) => {
+    if (atlas) {
+      c.save();
+      c.scale(1, 7 / 8);
+    }
     const floor = size / [22, 15, 19][style];
     const pane = size / [12, 9, 16][style];
     const accent = ['#63ceff', '#ff537d', '#ffd397'][style];
@@ -197,12 +245,23 @@ function glassTower(style) {
     c.fillRect(0, 6, size, style === 1 ? 5 : 2);
     c.fillRect(0, 12, size, 1);
     if (style === 0) c.fillRect(4, 0, 2, size);
+    if (atlas) {
+      c.fillStyle = '#10122842';
+      c.fillRect(0, 0, size, size);
+      c.restore();
+      // Roofs, luminous trim, louvres and aviation lamps use the same emissive atlas.
+      const neon = ['#1bdfff', '#ff207d', '#ffae40'][style];
+      ['#0e1224', neon, '#353954', '#ff2a18'].forEach((color, i) => {
+        c.fillStyle = color;
+        c.fillRect((i * size) / 4, (7 * size) / 8, size / 4, size / 8);
+      });
+    }
   });
   return new T.MeshStandardMaterial({
     map,
     emissiveMap: map,
     emissive: 0xffffff,
-    emissiveIntensity: 1.17,
+    emissiveIntensity: atlas ? 2.35 : 1.17,
     metalness: 0.26,
     roughness: 0.42
   });
@@ -227,35 +286,93 @@ function crag() {
   return g;
 }
 
+function seaRocks(models, material, instances, begin, layout, rand) {
+  const stacks = [];
+  const arch = !layout.landmark && (begin / SECTION) % 3 === 0;
+  // The water is level even where the road climbs or banks.
+  const tide = (s, x) => -16 - roadPoint(s, x).y;
+  if (arch) {
+    const s = begin + 86 + rand() * 20,
+      x = -54 - rand() * 18;
+    const base = tide(s, x);
+    instances(models.SeaArch.geometry, material, [[s, x, base, 16, 16 - base, 14, 0.74]], false);
+  }
+  for (let j = 0; j < 5; j++) {
+    const i = 11 + j * 33 + rand() * 21;
+    if ((arch && i > 47 && i < 131) || reserveView(layout.landmark, -1, i)) continue;
+    const s = begin + i,
+      x = -48 - rand() * 57,
+      r = 5 + rand() * 9;
+    const base = tide(s, x);
+    stacks.push([s, x, base, r, r + 2 - 0.61 * base, r * 0.73, rand() * 2 * PI]);
+  }
+  instances(models.SeaStack.geometry, material, stacks, false);
+}
+
 export function createScenery() {
-  const branches = crown();
-  const trunk = new T.CylinderGeometry(0.009, 0.044, 1, 8);
-  const bark = standard(0x4b362c);
-  const pine = needles(false),
-    frost = needles(true),
-    stone = crag(),
-    succulent = cactus(),
-    towers = [0, 1, 2].map(glassTower);
+  const buildings = ['BeaconTower', 'SailTower', 'TerraceTower'];
+  const models = kit('scenery', [
+    'ShorePine',
+    'Redwood',
+    'RedwoodFar',
+    'SnowFir',
+    'MeadowGrass',
+    'Saguaro',
+    'CoastBluff',
+    'CanyonMesa',
+    'GlacierCrag',
+    'Talus',
+    'SeaStack',
+    'SeaArch',
+    ...buildings,
+    'LampPost',
+    'LampGlow'
+  ]);
+  const classic = !models && {
+    branches: crown(),
+    trunk: new T.CylinderGeometry(0.009, 0.044, 1, 8),
+    bark: standard(0x4b362c),
+    basalt: mat.rock.clone(),
+    beacon: hot(0xff3227, 3)
+  };
+  if (classic) classic.basalt.color.setHex(0x888698);
+  const atlas = !!models;
+  const pine = needles(false, atlas),
+    frost = needles(true, atlas),
+    stone = models?.CanyonMesa.geometry ?? crag(),
+    succulent = models?.Saguaro.geometry ?? cactus();
+  const towers = buildings.map((name, i) => ({
+    geometry: models?.[name].geometry ?? geo.box,
+    material: glassTower(i, atlas)
+  }));
   const snow = surface('snow', [206, 215, 225]),
     sand = surface('sand', [205, 143, 93]);
-  const sandstone = mat.rock.clone();
-  sandstone.color.setHex(0xffbd94);
-  const succulentGreen = standard(0x657644),
+  const sandstone = models ? mat.strata : mat.rock.clone();
+  if (!models) sandstone.color.setHex(0xffbd94);
+  const succulentGreen = models ? cactusSkin() : standard(0x657644),
     concrete = standard(0x525367);
   const pink = hot(0xff2584, 4),
     aqua = hot(0x43ceff, 4),
     lamp = hot(0xffc383, 4.5);
-  const rubble = new T.DodecahedronGeometry(1, 0);
-  const basalt = mat.rock.clone();
-  basalt.color.setHex(0x888698);
-  const beacon = hot(0xff3227, 3);
-  const grass = vergeGrass();
+  lamp.vertexColors = !!models;
+  const rubble = models?.Talus.geometry ?? new T.DodecahedronGeometry(1, 0);
+  const gravel = (source) => {
+    if (!models) return source;
+    const m = source.clone();
+    m.vertexColors = true;
+    return m;
+  };
+  const ice = gravel(snow),
+    shale = gravel(models ? sand : sandstone),
+    scree = gravel(mat.rock);
+  const grass = models?.MeadowGrass.geometry ?? vergeGrass();
   const blades = new T.MeshLambertMaterial({ color: 0xbcbe79, vertexColors: true, side: T.DoubleSide });
   const straw = blades.clone();
   straw.color.setHex(0xd7a76b);
 
   function populate(biome, begin, instances, rand, layout) {
     const rows = [],
+      far = [],
       cliffs = [],
       stones = [],
       lit = [],
@@ -282,6 +399,16 @@ export function createScenery() {
               d = 10 + rand() * 5;
             const angle = heading(s);
             const style = Math.floor(rand() * towers.length);
+            const base = side * (RAIL + 0.53);
+            if (models) {
+              // The opposite bank has to reach below the water, not hover above it.
+              const foundation = side < 0 ? 23 : 3;
+              if (!reserveView(layout.landmark, side, i))
+                skyline[style].push([s, x, (h - foundation) / 2, w, h + foundation, d, angle]);
+              if (!onBridge && Math.abs(i - layout.sign) > 2)
+                stems.push([s, base, 0, 1, 1, 1, angle + (side < 0 ? PI : 0)]);
+              continue;
+            }
             skyline[style].push([s, x, h * 0.5 - 6, w, h + 14, d, angle]);
             roofs.push([s, x, h + 2.25, w * 0.76, 2.5, d * 0.71, angle]);
             if (style === 0) {
@@ -289,9 +416,8 @@ export function createScenery() {
               beacons.push([s, x, h + 10.58, 0.29, 0.29, 0.29]);
             }
             if (onBridge) continue;
-            const base = side * (RAIL + 0.53);
             const top = roadPoint(s, base, 7).y;
-            const height = (x) => top - roadPoint(s, side * x).y;
+            const height = (offset) => top - roadPoint(s, side * offset).y;
             stems.push([s, base, 3.5, 0.114, 7, 0.114]);
             crossbars.push([s, side * (RAIL - 0.36), height(RAIL - 0.36), 1.91, 0.16, 0.135, angle]);
             lit.push([s, side * (RAIL - 1.08), height(RAIL - 1.08) - 0.08, 0.77, 0.115, 0.27, angle]);
@@ -307,7 +433,8 @@ export function createScenery() {
           for (let k = 0; k < (forest ? 9 : 5); k++) {
             const h = 0.21 + rand() * (forest ? 0.77 : 0.45);
             const x = RAIL - 0.27 + rand() * (ocean ? 1.04 : 3.15);
-            clumps.push([s + rand() * 5, side * x, -0.044, h, h, h, rand() * PI]);
+            const blade = [s + rand() * 5, side * x, -0.044, h, h, h, rand() * PI];
+            if (!models || !touch || k % 2 === 0) clumps.push(blade);
           }
         }
         if (!ocean && !forest && !open && i % 10 === 0) {
@@ -326,21 +453,23 @@ export function createScenery() {
         if (!ocean) {
           for (let j = 0; j < 5; j++) {
             const r = 0.09 + rand() ** 3 * 1.04;
-            stones.push([
+            const chip = [
               s + rand() * 5,
               side * (VERGE + 0.46 + r + rand() * 2.4),
-              0.16,
+              models ? 0.055 + 0.17 * r : 0.16,
               r,
               r * 0.8,
               r * 1.36,
               rand() * PI
-            ]);
+            ];
+            if (!models || r > (touch ? 0.24 : 0.11)) stones.push(chip);
           }
         }
         if (open && (forest || alpine)) {
           // Keep a lower, distant tree line behind the lookout and the lift station.
           const height = 5 + rand() * 7;
-          rows.push([
+          const line = models && forest ? far : rows;
+          line.push([
             s,
             side * (33 + rand() * 13),
             height * 0.45,
@@ -357,23 +486,60 @@ export function createScenery() {
           if (rand() < (ocean ? 0.84 : desert ? 0.55 : 0.21)) continue;
           const x = ocean ? VERGE - 0.08 : VERGE + (onBridge ? 6 : 1.1) + rand() * (forest ? 16 : 3.2);
           const h = desert ? 1.3 + rand() * 3.2 : forest ? 9 + rand() * 17 : 3.5 + rand() * 9;
-          const w = desert ? h : h * (0.34 + rand() * 0.15);
-          rows.push([s + rand() * 5, side * x, desert ? 0 : h * 0.47, w, h, w, rand() * PI]);
+          const coastal = models && biome === 'coast';
+          const w = desert ? h : h * ((coastal ? 0.55 : 0.34) + rand() * 0.15);
+          // Only the inner forest needs sculpted trunks and shadow-casting branches.
+          const line = models && forest && x > (touch ? 14.5 : 18.5) ? far : rows;
+          line.push([s + rand() * 5, side * x, desert ? 0 : h * 0.47, w, h, w, rand() * PI]);
         }
       }
     }
     if (city) {
-      skyline.forEach((row, i) => instances(geo.box, towers[i], row, false));
+      skyline.forEach((row, i) => instances(towers[i].geometry, towers[i].material, row, false));
+      if (models) {
+        instances(models.LampPost.geometry, models.LampPost.material, stems);
+        instances(models.LampGlow.geometry, lamp, stems, false);
+        return;
+      }
       instances(geo.box, concrete, roofs, false);
       instances(geo.box, mat.rail, aerials, false);
-      instances(geo.low, beacon, beacons, false);
+      instances(geo.low, classic.beacon, beacons, false);
       instances(geo.box, concrete, stems);
       instances(geo.box, concrete, crossbars);
       instances(geo.box, lamp, lit, false);
     } else {
-      instances(desert ? succulent : branches, desert ? succulentGreen : alpine ? frost : pine, rows);
-      if (!desert) instances(trunk, bark, rows);
-      if (biome === 'coast') {
+      if (desert) instances(succulent, succulentGreen, rows);
+      else if (models) {
+        const tree = forest ? models.Redwood : alpine ? models.SnowFir : models.ShorePine;
+        instances(tree.geometry, alpine ? frost : pine, rows);
+        if (forest) {
+          // Keep a second line on the far bank, behind the breaks reserved for landmarks.
+          for (let i = 0; i < SECTION; i += touch ? 12 : 7) {
+            for (const side of [-1, 1]) {
+              const height = 10 + rand() * 14;
+              const width = height * (0.32 + rand() * 0.16);
+              far.push([
+                begin + i + rand() * 7,
+                side * (39 + rand() * 23),
+                height * 0.5 + 1.4,
+                width,
+                height,
+                width,
+                rand() * PI
+              ]);
+            }
+          }
+          instances(models.RedwoodFar.geometry, pine, far, false);
+        }
+      } else {
+        instances(classic.branches, alpine ? frost : pine, rows);
+        instances(classic.trunk, classic.bark, rows);
+      }
+      if (models) {
+        const wall = desert ? stone : alpine ? models.GlacierCrag.geometry : models.CoastBluff.geometry;
+        instances(wall, sandstone, cliffs, false);
+        if (biome === 'coast') seaRocks(models, sandstone, instances, begin, layout, rand);
+      } else if (biome === 'coast') {
         const stacks = [];
         const offshore = 65 + rand() * 64;
         for (let i = 0; i < 7; i++) {
@@ -389,10 +555,10 @@ export function createScenery() {
             rand() * PI
           ]);
         }
-        instances(stone, basalt, stacks, false);
+        instances(stone, classic.basalt, stacks, false);
       }
-      instances(stone, desert ? sandstone : mat.rock, cliffs, false);
-      instances(rubble, alpine ? snow : desert ? sandstone : mat.rock, stones, false);
+      if (!models) instances(stone, desert ? sandstone : mat.rock, cliffs, false);
+      instances(rubble, alpine ? ice : desert ? shale : scree, stones, false);
       instances(grass, desert ? straw : blades, clumps, false);
     }
   }

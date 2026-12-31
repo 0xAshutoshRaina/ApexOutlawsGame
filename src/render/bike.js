@@ -3,11 +3,12 @@ import { PI } from '../config.js';
 import { shell, tube, oval, bake, mesh, group, ambient } from './geometry.js';
 import { lacquer, roadGlow } from './finishes.js';
 import { runningGear } from './bike-wheels.js';
-import { FRONT, REAR, RADIUS } from '../race/motion.js';
+import { FRONT, REAR, RADIUS, playerFit } from '../race/motion.js';
 import { mechanicals } from './bike-mechanics.js';
 import { bodywork } from './bike-trim.js';
 import { patrolKit } from './patrol.js';
 import { riderRig } from './rider.js';
+import { bikeKit, playerParts } from './player-assets.js';
 
 // Bake obstruction from the wheels, engine and seat into the fixed parts only.
 // Shared finishes are also used by the cars and cockpit, which have no vertex colours.
@@ -92,14 +93,21 @@ function ridingSilhouette(far, spec) {
 
 // Outside combat range, keep the real moving torso, helmet, fairings and lamps.
 // Batch the subpixel parts into two assemblies rather than drawing each spoke, joint and bolt.
-function rideDetail(lean, rig, chassis, running, spec) {
-  const wheels = group(lean),
-    limbs = group(rig.rider);
-  rollingSilhouette(wheels, spec.paint);
-  ridingSilhouette(limbs, spec);
-  bake(wheels);
-  bake(limbs);
+function rideDetail(lean, rig, chassis, running, spec, custom) {
+  const wheels = group(lean);
+  const limbs = group(rig.rider);
+  if (custom) {
+    wheels.add(custom.copy('RollingLOD'));
+    limbs.add(custom.copy('LimbsLOD'));
+    limbs.position.y = spec.seat - playerFit.seat;
+  } else {
+    rollingSilhouette(wheels, spec.paint);
+    ridingSilhouette(limbs, spec);
+    bake(wheels);
+    bake(limbs);
+  }
   const small = [...running.wheels, running.gear, rig.extremities];
+  if (custom) small.push(custom.mechanical);
   for (const m of chassis.children) if (m.userData.detail) small.push(m);
   for (const m of [...rig.head.children, ...rig.body.children]) {
     if (!m.isMesh) continue;
@@ -190,24 +198,33 @@ function approachBike(root, spec, exits) {
 }
 
 // BIKE FACTORY
-export function bike(color, fit) {
+export function bike(color, fit, human = false) {
+  const assets = bikeKit();
   const spec = {
     ...fit,
+    // The fairings fit the VXR frame. Keep the seat and hand positions of the assigned slot.
+    ...(human && assets && { kind: playerFit.kind, street: false, pipe: playerFit.pipe }),
     color,
     hex: '#' + color.toString(16).padStart(6, '0'),
     paint: lacquer(color)
   };
+  const custom = assets && playerParts(assets, spec, human);
   const root = group(scene),
     lean = group(root),
     sprung = group(lean),
     chassis = group(sprung);
   ambient(root, 1.36, 3);
-  const running = runningGear(root, lean, spec);
+  const running = runningGear(root, lean, spec, custom);
   running.articulate(sprung);
-  const exits = mechanicals(chassis, spec);
-  const tail = bodywork(chassis, sprung, spec);
-  const { lamps, spill } = spec.police ? patrolKit(chassis, sprung, spec.paint) : { lamps: [], spill: null };
-  finishFrame(chassis, spec);
+  const exits = mechanicals(chassis, spec, custom);
+  const tail = custom ? custom.tail : bodywork(chassis, sprung, spec);
+  const { lamps, spill } = spec.police
+    ? patrolKit(chassis, sprung, spec.paint, custom)
+    : { lamps: [], spill: null };
+  if (custom) {
+    chassis.add(custom.chassis);
+    sprung.add(tail);
+  } else finishFrame(chassis, spec);
   const glow = roadGlow(root, 0xff1709, 1.27, 1.18, 1.83, 0.075);
   const flames = exits.map((tip) => {
     const flame = mesh(sprung, geo.jet, mat.fire);
@@ -216,15 +233,17 @@ export function bike(color, fit) {
     flame.visible = false;
     return flame;
   });
-  const rig = riderRig(root, spec);
-  const distant = approachBike(root, spec, exits);
-  const detail = rideDetail(lean, rig, chassis, running, spec);
+  const rig = riderRig(root, spec, custom);
+  const distant = custom ? custom.distant : approachBike(root, spec, exits);
+  if (custom) root.add(distant);
+  const detail = rideDetail(lean, rig, chassis, running, spec, custom);
   return {
     root,
     lean,
     sprung,
     chassis,
     spec,
+    custom,
     distant,
     detail,
     ...rig,

@@ -27,26 +27,35 @@ export function clearSightline(player) {
 
 function chase(p, dt, speed, roll, ahead) {
   const { lean, load } = p.motion;
-  const recovery = p.crash ? recoveryPose(p.crash).camera : 0;
+  const recovery = p.crash ? recoveryPose(p.crash) : null;
   const intro = ramp(game.countdown, 0.28, 2);
-  const back = mix(3.61, 2.99, speed) + recovery * 3.35 + 0.14 * load;
+  const back = mix(3.61, 2.99, speed) + 0.14 * load;
 
   // Dampen the lateral axis only. Following world position directly lags too far at racing speed.
   const offset = clamp(roll * 6.4 + 0.51 - lean * 0.32, -1.04, 1.04);
-  const desired = p.x + mix(offset, p.fallSide * 1.32, recovery);
+  const desired = p.x + offset;
   followX = dt ? ease(followX, desired, 8.5, dt) : desired;
   followX = clamp(clamp(followX, p.x - 1.55, p.x + 1.55), -RAIL + 0.8, RAIL - 0.8);
-  const height = 1.87 - speed * 0.28 + recovery * 0.85 + load * 0.12;
+  const height = 1.87 - speed * 0.28 + load * 0.12;
   const eye = roadPoint(p.s - back, followX, height);
   const target = roadPoint(p.s + 9, p.x * 0.83, 0.2);
   const far = roadPoint(p.s + ahead, p.x * 0.83);
   const lookX = eye.x + ((far.x - eye.x) * (target.z - eye.z)) / (far.z - eye.z);
   target.x += clamp(lookX - target.x, -1.5, 1.5);
-  target.lerp(roadPoint(p.s - 1, p.x + p.fallSide * 0.55, 0.82), recovery);
 
   // Cut on the second beep rather than orbiting through the occupied grid slots.
   const focus = eye.clone().lerp(target, back / (back + 9));
-  if (intro) {
+  if (recovery) {
+    // Frame both silhouettes from behind the runner, then follow the sprint back to the saddle.
+    const { x, z, rise, look, camera: weight } = recovery;
+    const root = p.model.root;
+    const side = p.fallSide;
+    const out = clamp(p.x - side * 0.65, -RAIL + 0.55, RAIL - 0.55) - p.x;
+    const trail = new V(out, 2.22 - 0.61 * rise, z + 3.15 - 0.37 * look);
+    const aim = new V(side * (x - 0.48), 0.54 + 0.27 * rise, z * 0.81);
+    eye.lerp(root.localToWorld(trail), weight);
+    focus.lerp(root.localToWorld(aim), weight);
+  } else if (intro) {
     const root = p.model.root;
     if (game.countdown > 2) {
       const slide = 3 - game.countdown;
@@ -59,7 +68,7 @@ function chase(p, dt, speed, roll, ahead) {
   }
   camera.position.copy(eye);
   camera.lookAt(focus);
-  camera.rotateZ((roll * 0.33 - lean * 0.108) * (1 - recovery) * (1 - intro));
+  camera.rotateZ((roll * 0.33 - lean * 0.108) * (1 - (recovery?.camera ?? 0)) * (1 - intro));
 }
 
 function helmet(p, speed, roll, ahead) {

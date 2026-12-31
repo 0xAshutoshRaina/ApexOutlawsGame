@@ -633,15 +633,15 @@ function tailpiece(frame, lamps, spec) {
   }
 }
 
-function plate(frame, spec) {
+export function registration(spec, dark = false) {
   const map = graphic((c) => {
-    c.fillStyle = '#e5e3ce';
+    c.fillStyle = dark ? '#172032' : '#e5e3ce';
     c.fillRect(0, 0, 256, 256);
     c.textAlign = 'center';
-    c.fillStyle = '#972419';
+    c.fillStyle = dark ? '#ffb858' : '#972419';
     c.font = 'italic bold 40px sans-serif';
     c.fillText('Pacific', 128, 46);
-    c.fillStyle = '#162031';
+    c.fillStyle = dark ? '#fff2d2' : '#162031';
     c.font = 'bold 142px sans-serif';
     c.fillText(
       spec.police ? 'HP 18' : `${String.fromCharCode(65 + spec.id)}X${300 + spec.id}`,
@@ -653,18 +653,21 @@ function plate(frame, spec) {
     c.fillStyle = '#d76922';
     c.fillRect(221, 14, 25, 29);
   }, 256);
-  const plate = new T.MeshStandardMaterial({
+  return new T.MeshStandardMaterial({
     map,
     emissive: 0xffffff,
     emissiveMap: map,
     emissiveIntensity: 0.23
   });
+}
+
+function plate(frame, spec) {
   const short = spec.kind === 'sport';
   const y = spec.street ? 0.635 : short ? 0.777 : 0.739;
   const z = spec.street ? 1.127 : short ? 1.044 : 1.128;
   const lip = mesh(frame, geo.box, mat.black, 0, y, z - 0.009);
   lip.scale.set(0.202, 0.117, 0.013);
-  const sign = mesh(frame, geo.plane, plate, 0, y, z);
+  const sign = mesh(frame, geo.plane, registration(spec), 0, y, z);
   sign.scale.set(0.186, 0.098, 1);
   sign.rotation.x = lip.rotation.x = -0.31;
   for (const k of [-1, 1]) {

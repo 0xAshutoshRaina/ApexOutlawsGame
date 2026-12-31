@@ -4,6 +4,7 @@ import { reflectionStudio } from './finishes.js';
 import { canvasMap } from './textures.js';
 import { PI, randomSource } from '../config.js';
 import { held, touch } from '../state.js';
+import { kit } from './assets.js';
 
 function brushedDeck() {
   const rand = randomSource(994);
@@ -25,32 +26,43 @@ function brushedDeck() {
   });
 }
 
-export function createGarage(model) {
-  const room = new T.Scene();
-  room.background = new T.Color(0x11131e);
-  const camera = new T.PerspectiveCamera(38, 16 / 9, 0.04, 26);
-  camera.position.set(0, 1.175, 3.91);
-  camera.lookAt(0, 0.63, 0);
-  camera.setViewOffset(16, 9, -3.55, 0, 16, 9);
-  const stand = group(room);
-  const bike = group(stand);
-  // A garage entered under braking should still show the parked, unloaded machine.
-  model.articulate(new T.Object3D());
-  for (const part of [model.chassis, model.gear, ...model.wheels, model.tail, model.contacts]) {
-    const copy = part.clone();
-    copy.rotation.set(0, 0, 0);
-    if (part === model.contacts) {
-      copy.visible = true;
-      for (const patch of copy.children) patch.position.x = 0;
+function workshop(room, stand, deck, warm, white) {
+  const parts = kit('garage', ['MotorLab', 'Turntable']);
+  if (parts) {
+    const map = canvasMap(512, (c) => {
+      c.scale(1, 4);
+      c.fillStyle = '#111520';
+      c.fillRect(0, 0, 512, 128);
+      c.fillStyle = '#ff5221';
+      c.fill(new Path2D('M20 105 68 22H94L46 105ZM59 105 107 22H133L85 105Z'));
+      c.fillStyle = '#fff6de';
+      c.font = 'italic 1000 67px sans-serif';
+      c.fillText('APEX', 141, 89, 178);
+      c.font = 'bold 31px sans-serif';
+      c.fillText('MOTOR LAB', 335, 84, 155);
+    });
+    map.flipY = false;
+    const materials = {
+      Machined: deck,
+      Ice: white,
+      SignalRed: warm,
+      ShopMark: new T.MeshBasicMaterial({ map })
+    };
+    for (const [parent, source] of [
+      [room, parts.MotorLab],
+      [stand, parts.Turntable]
+    ]) {
+      const assembly = source.clone();
+      assembly.traverse((part) => {
+        if (!part.isMesh) return;
+        part.material = materials[part.material.name] ?? part.material;
+        part.receiveShadow = true;
+      });
+      parent.add(assembly);
     }
-    if (part === model.tail) copy.material = mat.running;
-    bike.add(copy);
+    return;
   }
-  ambient(bike, 1.7, 3.35);
-  const deck = brushedDeck();
   const trim = standard(0x565665, 0.29, 0.62);
-  const warm = hot(0xff4819, 3);
-  const white = hot(0xcbeaff, 2.4);
   const platform = mesh(stand, new T.CylinderGeometry(1.5, 1.56, 0.15, 96), deck, 0, -0.075);
   platform.receiveShadow = true;
   for (const [r, material] of [
@@ -85,6 +97,33 @@ export function createGarage(model) {
   for (const y of [0.03, 2.32, 2.41]) {
     mesh(room, geo.box, y < 1 ? warm : white, 0, y, -3.077).scale.set(16, 0.032, 0.07);
   }
+}
+
+export function createGarage(model) {
+  const room = new T.Scene();
+  room.background = new T.Color(0x11131e);
+  const camera = new T.PerspectiveCamera(38, 16 / 9, 0.04, 26);
+  camera.position.set(0, 1.175, 3.91);
+  camera.lookAt(0, 0.63, 0);
+  camera.setViewOffset(16, 9, -3.55, 0, 16, 9);
+  const stand = group(room);
+  const bike = group(stand);
+  // A garage entered under braking should still show the parked, unloaded machine.
+  model.articulate(new T.Object3D());
+  for (const part of [model.chassis, model.gear, ...model.wheels, model.tail, model.contacts]) {
+    const copy = part.clone();
+    copy.rotation.set(0, 0, 0);
+    if (part === model.contacts) {
+      copy.visible = true;
+      for (const patch of copy.children) patch.position.x = 0;
+    }
+    if (part === model.tail) copy.material = mat.running;
+    bike.add(copy);
+  }
+  ambient(bike, 1.7, 3.35);
+  const warm = hot(0xff4819, 3);
+  const white = hot(0xcbeaff, 2.4);
+  workshop(room, stand, brushedDeck(), warm, white);
   const studio = new T.Scene();
   studio.background = new T.Color(0x555d6a);
   const disposeStudio = reflectionStudio(studio, false);
@@ -111,10 +150,14 @@ export function createGarage(model) {
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.mapSize.set(1024, 1024);
   key.shadow.normalBias = 0.006;
-  const rim = new T.DirectionalLight(0xff7e49, 3.24);
+  const rim = new T.DirectionalLight(model.custom ? 0x94caff : 0xff7e49, 3.24);
   rim.position.set(2, 2, -4);
   const fill = new T.PointLight(0xadcfff, 5.1, 5);
   fill.position.set(1.95, 1.71, 1.45);
+  if (model.custom) {
+    key.position.set(-2.4, 3.7, 2.9);
+    fill.position.set(1.5, 1.35, 1.9);
+  }
   room.add(key, rim, fill, new T.HemisphereLight(0xc7e4ff, 0x827480, 1.44));
 
   let angle = -2.22;

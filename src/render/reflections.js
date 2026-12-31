@@ -48,9 +48,12 @@ export function createRoadProbe() {
         }`
       );
   }
-  scene.traverse(({ material }) => {
-    if (material?.clearcoat > 0 || material === mat.visor) material.onBeforeCompile = reflectSurroundings;
-  });
+  function include(root) {
+    root.traverse(({ material }) => {
+      if (material?.clearcoat > 0 || material === mat.visor) material.onBeforeCompile = reflectSurroundings;
+    });
+  }
+  include(scene);
 
   function capture(player) {
     active.value = 0.94;
@@ -87,5 +90,5 @@ export function createRoadProbe() {
   function release() {
     active.value = 0;
   }
-  return { capture, release };
+  return { capture, release, include };
 }

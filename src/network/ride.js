@@ -65,7 +65,7 @@ export class OnlineRide {
     this.round = room.round;
     this.link = link;
     const total = room.users.length + room.settings.bots;
-    followRider(slot);
+    followRider(slot, room.users.length);
     resetParticles();
     Object.assign(game, {
       online: true,

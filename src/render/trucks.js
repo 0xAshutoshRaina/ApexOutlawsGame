@@ -3,7 +3,7 @@ import { mesh, shell, piping, tube, oval } from './geometry.js';
 import { graphic } from './finishes.js';
 import { PI } from '../config.js';
 
-function freightLivery(index) {
+export function freightLivery(index) {
   const [name, sub, base, stripe] = [
     ['NORTHLINE', 'REFRIGERATED TRANSPORT', '#182741', '#36c6c4'],
     ['OCTANE', 'MOTORSPORT LOGISTICS', '#24212b', '#ff7929'],

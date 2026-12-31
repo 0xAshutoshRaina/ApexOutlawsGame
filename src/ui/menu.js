@@ -1,6 +1,7 @@
 import { game, clearInput, touch } from '../state.js';
 import { $, formatTime } from './dom.js';
 import { wallet, save } from '../storage.js';
+import { FIGHT_SPEED } from '../race/combat.js';
 import { audioUpdate } from '../audio.js';
 import { randomSource, upgrades } from '../config.js';
 import { tracks, route, chooseTrack, difficulty, shiftDifficulty } from '../tracks.js';
@@ -229,6 +230,7 @@ function screen(next, index = 0) {
     const headers = touch ? ['Action', 'Touch controls'] : ['Action', 'Original', 'Modern'];
     const rows = touch ? touchControls : controls;
     details = `<table><thead><tr>${headers.map((label) => `<th>${label}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => '<tr>' + row.map((cell) => `<td>${cell}</td>`).join('') + '</tr>').join('')}</tbody></table>`;
+    details += `<p class="fightTip"><b>Gold:</b> Punch as bikes draw level at ${FIGHT_SPEED}+ km/h, steal a weapon or swing it for a one-hit knockdown. <b>Red:</b> Dodge or counter.</p>`;
     game.actions = [['Back', 'back', () => screen('menu', 1)]];
   } else if (next === 'garage') {
     heading.textContent = 'Bike Garage';

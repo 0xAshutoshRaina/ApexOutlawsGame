@@ -1,5 +1,5 @@
 import { geo, mat, V } from './device.js';
-import { mesh, oval, tube, shell, sidePanel, piping } from './geometry.js';
+import { mesh, oval, tube, shell, sidePanel, piping, join } from './geometry.js';
 import { FRONT, REAR, RADIUS } from '../race/motion.js';
 import { PI, cos, sin } from '../config.js';
 
@@ -319,7 +319,38 @@ function controls(frame, spec) {
   }
 }
 
-export function mechanicals(chassis, spec) {
+function fittedHardware(chassis, spec, { mechanical, mirrors, copy }) {
+  const { kind, street, police, grip } = spec;
+  const sport = kind === 'sport';
+  mechanical.add(copy('Engine'), copy(street ? 'Trellis' : 'Frame'), mirrors);
+  for (const k of [-1, 1]) {
+    const bar = copy('ClipOn');
+    bar.scale.x = k;
+    bar.position.set(k * grip[0], grip[1], grip[2]);
+    mechanical.add(bar);
+  }
+  const sign = copy('Plate');
+  const mount = copy('PlateMount');
+  sign.position.set(0, street ? 0.635 : sport ? 0.777 : 0.739, street ? 1.127 : sport ? 1.044 : 1.128);
+  sign.rotation.x = -0.31;
+  mount.position.copy(sign.position);
+  if (street) mount.rotation.x = 0.28;
+  chassis.add(mechanical, sign, mount);
+  const [x, y, z] = spec.pipe;
+  if (sport) {
+    mechanical.add(copy('TwinExhaust'));
+    return [-0.047, 0.047].map((dy) => new V(x + dy * 0.23, y + dy, z + 0.016));
+  }
+  return (kind === 'gt' || police ? [-1, 1] : [1]).map((k) => {
+    const tip = new V(k * x, y, z + 0.016);
+    const pipe = copy('Silencer');
+    mechanical.add(join(pipe, new V(k * 0.113, 0.231, 0.211), tip, 1));
+    return tip;
+  });
+}
+
+export function mechanicals(chassis, spec, custom) {
+  if (custom) return fittedHardware(chassis, spec, custom);
   motor(chassis, spec);
   controls(chassis, spec);
   return exhaust(chassis, spec);
